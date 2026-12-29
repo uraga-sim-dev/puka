@@ -1,0 +1,33 @@
+/* Quiet bearing signs. Keep the photo canvas free of markers. */
+#distant,.landingFrame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#hud #speed{padding:2px;opacity:.78}
+#hud #speed:hover,#hud #speed:focus-within{opacity:1}
+#hud #speed button{font-size:13px;padding:6px 13px}
+#hud #speed .on{background:#89e1e4c9}
+.beacon{position:absolute;width:0;height:0;color:#f5fffe;transition:opacity .38s;animation:incoming .4s both ease-out;--span:95px;--tint:#86fff1}
+@keyframes incoming{from{opacity:0}}
+#distant .beacon .shadow{position:absolute;left:0;bottom:0;display:flex;flex-direction:column;justify-content:flex-end;gap:0;transform:translateX(-50%);background:none;border-radius:20px;min-width:100px}
+#distant .shadow svg{width:var(--span);height:auto;overflow:visible;fill:#062940b5;stroke:#d5ffffc4;stroke-width:1;stroke-linejoin:round;filter:drop-shadow(0 4px 7px #0b25485c);transition:width .12s}
+#distant .shadow i{width:10px;height:10px;transform:rotate(45deg);border:2px solid #f1ffff;background:var(--tint);box-shadow:0 0 0 4px #0c496882,0 0 18px var(--tint);border-radius:3px;margin:6px auto 10px}
+#distant .shadow span{font:700 12px/1.35 system-ui,sans-serif;letter-spacing:.025em;color:#f7ffff;padding:5px 12px;white-space:nowrap;border:1px solid #cbfdff70;border-radius:20px;background:#052c46dd;box-shadow:0 2px 8px #02203535}
+#distant .beaconText,#distant .routes{display:none;position:absolute;top:4px;left:0;transform:translateX(-50%);text-align:center;width:max-content;max-width:245px}
+#distant .beaconText{border-radius:14px;background:#03283ee3;border:1px solid #acfffb66;padding:6px 14px}
+#distant .beaconText b{font:900 17px/1.45 maru,sans-serif;display:block;max-width:215px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+#distant .beaconText small{display:none;font-size:12px;line-height:1.45;color:#c2f2f7;max-width:218px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#distant .beaconDetail .beaconText small{display:block}
+#distant .beaconClose .beaconText,#distant .beacon:hover .beaconText,#distant .beacon:focus-within .beaconText{display:block}
+#distant .routes{pointer-events:auto;gap:5px;top:0;padding-top:7px}
+#distant .beaconClose .routes,#distant .beacon:hover .routes,#distant .beacon:focus-within .routes{padding-top:50px}
+#distant .beaconDetail .routes{padding-top:67px}
+#distant .beaconFirst .routes,#distant .beacon:hover .routes,#distant .beaconLock .routes,#distant .beacon:focus-within .routes{display:flex}
+#distant .routes button{font-size:13px;padding:7px 13px;white-space:nowrap;background:#072a43de;border:1px solid #b5eeff7d;color:#fff;border-radius:22px;box-shadow:0 2px 8px #00244145}
+#distant .routes .diveTo{color:#042a40;background:#91f4dc;border-color:#d2ffff}
+#distant .beaconLock .routes .diveTo{background:#ffe2a0}
+#hud #distant .leaving :is(button,.routes){pointer-events:none}
+#label{max-width:min(344px,82vw)}
+#label small{line-height:1.4;overflow-wrap:anywhere}
+#hud .nearLandmark{position:absolute;top:14%;left:50%;transform:translateX(-50%);display:block;border-radius:18px;text-align:center;background:#04243dd4;color:#fff;border:1px solid #b7ffff61;padding:9px 18px;max-width:36vw;animation:incoming .5s}
+.nearLandmark b{display:block;font:900 17px/1.5 maru,sans-serif;color:#98f2de}
+.nearLandmark span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;line-height:1.6}
+@media(max-width:760px){#hud .nearLandmark{top:26%;max-width:60vw}#distant .beaconText b{font-size:14px}#distant .routes button{font-size:12px;padding:6px 8px}}
+@media(max-height:520px){#hud .nearLandmark{top:17%;max-width:40vw;padding:4px 10px}.nearLandmark b{font-size:13px}.nearLandmark span{font-size:11px}}

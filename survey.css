@@ -1,0 +1,81 @@
+/* Comparative, north-up bathymetric chart. Styles are local to the viewer. */
+.sv-chart{
+  --sky:#91f4e3;--sun:#ffdf70;--quiet:#bfdce8;
+  container:survey / inline-size;width:100%;max-width:1120px;
+  margin:0 auto;color:#f8ffff;line-height:1.45;
+  font:500 14px/1.45 "Segoe UI","Yu Gothic UI",Meiryo,sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+.sv-chart *{box-sizing:border-box}
+.sv-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.sv-half{min-width:0;margin:0;padding:0}
+.sv-meta,.sv-dataset,.sv-base,.sv-position,.sv-land,.sv-key{display:flex;align-items:center}
+.sv-meta{justify-content:space-between;gap:7px;margin-bottom:10px;min-height:34px}
+.sv-dataset{min-width:0;gap:10px}
+.sv-dataset b{font:900 18px/1.35 maru,"Yu Gothic UI",sans-serif;white-space:nowrap}
+.sv-half:last-child .sv-dataset b{color:var(--sky)}
+.sv-origin{display:block;font-size:13px;font-weight:650;color:var(--quiet);
+  white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.sv-reading{font-size:16px;font-weight:700;white-space:nowrap;text-align:right}
+.sv-map{position:relative;overflow:hidden;border-radius:14px;
+  aspect-ratio:705/449;background:#143b66;cursor:crosshair;isolation:isolate;
+  box-shadow:0 0 0 1px #e1f3ff46,0 6px 18px #01182c40}
+.sv-map:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+.sv-map>*{position:absolute;pointer-events:none}
+.sv-map canvas,.sv-grid{inset:0;width:100%;height:100%;display:block}
+.sv-grid{
+  background:linear-gradient(90deg,#efffff40 .8px,transparent .8px) center/25% 100%,
+    linear-gradient(#efffff40 .8px,transparent .8px) center/100% 39.285714%;
+  box-shadow:inset 0 0 0 1px #ffffff30;
+  mask-image:linear-gradient(to bottom,#0009,#0006,#0009);
+}
+.sv-north,.sv-distance{color:#fff;filter:drop-shadow(0 1px 2px #001127b0) drop-shadow(0 0 1px #001127)}
+.sv-north{top:13px;right:16px;display:grid;justify-items:center;gap:3px}
+.sv-north b{font:800 12px/1 "Segoe UI",sans-serif}
+.sv-north svg{width:16px;height:23px}
+.sv-distance{bottom:15px;left:17px;display:flex;align-items:center;gap:8px;width:100%;
+  font:750 12px/1 "Segoe UI",sans-serif;letter-spacing:.03em}
+.sv-distance i{height:5px;width:12.5%;border:1px solid #fff;
+  background:linear-gradient(90deg,#fff 0 25%,#062842 25% 50%,#fff 50% 75%,#062842 75%)}
+.sv-mark,.sv-pointer{transform:translate(-50%,-50%);border-radius:50%;top:50%;left:50%;
+  color:var(--sun);display:grid;place-items:center;width:17px;height:17px;
+  border:2px solid currentColor;filter:drop-shadow(0 0 1px #052545) drop-shadow(0 1px 1px #001535)}
+.sv-mark::before,.sv-mark::after{content:"";position:absolute;background:
+  linear-gradient(to right,currentColor 28%,transparent 28% 72%,currentColor 72%);
+  width:31px;height:2px}
+.sv-mark::after{transform:rotate(90deg)}
+.sv-pointer{color:#fff;width:12px;height:12px}
+.sv-pointer::after{content:"";width:3px;height:3px;background:currentColor;border-radius:50%}
+.sv-key{gap:28px;padding:20px 2px 14px}
+.sv-measure,.sv-land{margin-bottom:17px;font-size:13px;font-weight:700;white-space:nowrap}
+.sv-colors{flex:1;position:relative;min-width:0;padding-bottom:17px}
+.sv-colors>div{height:10px;border-radius:9px;box-shadow:0 0 0 1px #a0e7eb30}
+.sv-colors>span{position:absolute;top:14px;font-size:12px;transform:translateX(-50%);color:#ccebf0}
+.sv-land{gap:7px}
+.sv-land i{width:14px;height:10px;background:#ece1bc;border-radius:2px}
+.sv-base{justify-content:space-between;flex-wrap:wrap;gap:5px 18px;
+  padding:12px 0 6px;border-top:1px solid #b6eeff35;font-size:13px;
+  font-weight:650;color:#e6f6fa}
+.sv-position{font-family:"Segoe UI","Yu Gothic UI",sans-serif;letter-spacing:.035em}
+.sv-position::before{content:"";width:7px;height:7px;border-radius:50%;
+  display:inline-block;background:var(--sun);margin-right:9px}
+.sv-note{font-size:12px;line-height:1.6;color:var(--quiet)}
+@container survey (max-width:920px){
+  .sv-pair{gap:12px}.sv-meta{align-items:start;min-height:48px}
+  .sv-dataset{display:grid;gap:2px}.sv-reading{font-size:15px}
+  .sv-origin{font-size:12px}
+}
+@container survey (max-width:630px){
+  .sv-pair{grid-template-columns:1fr;gap:16px}.sv-meta{min-height:0;align-items:center}
+  .sv-dataset{display:flex;gap:8px}.sv-dataset b{font-size:16px}
+  .sv-reading{font-size:14px}.sv-key{gap:16px}
+  .sv-colors>span{font-size:11px}
+  .sv-measure,.sv-land{font-size:12px}
+  .sv-base{font-size:12px;flex-direction:column;align-items:start}
+}
+@container survey (max-width:420px){
+  .sv-dataset{display:grid;gap:1px}.sv-key{display:grid;grid-template-columns:1fr auto;
+    gap:8px;padding:12px 0 18px}
+  .sv-measure,.sv-land{margin:0}
+  .sv-colors{grid-area:2/1/3/3;margin:0 17px}
+}

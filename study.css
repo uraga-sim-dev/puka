@@ -1,0 +1,16 @@
+.coastCard{display:grid;grid-template-columns:auto 1fr;gap:.42rem 1.1rem;padding:.85rem 1rem;margin:.85rem 0;background:#173f52;border-left:3px solid #64efd4;border-radius:0 12px 12px 0;line-height:1.55;font-size:clamp(13px,1.1vw,16px)}.coastCard span{color:#9ce4db}
+.wreckUnits{display:table;margin:8px 0;color:#dcfffb;background:#05253cbb;border-radius:1.1em;padding:6px 14px;font:700 13px maru,sans-serif}
+#photoLens{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(100% + 16px);display:flex;align-items:center;gap:3px;border-radius:32px;padding:4px;background:#021d32d9;box-shadow:0 0 0 1px #c9ffff40}
+#photoLens button{font:700 15px 'Segoe UI',sans-serif;color:white;width:43px;height:38px;border-radius:24px;font-variant-numeric:tabular-nums}
+#photoLens button:hover{background:#306484}
+#photoLens button[aria-pressed=true]{background:#82f7dd;color:#042b41}
+#studyPins{position:absolute;inset:0;pointer-events:none}
+.studyPin{font:700 clamp(12px,1vw,16px) maru,sans-serif;letter-spacing:.025em;color:#f4ffff;position:absolute;display:flex;align-items:center;white-space:nowrap;padding:.5em .95em;border-radius:2em;border:1px solid #93ece899;background:#062b43d9;box-shadow:0 3px 12px #011a3338}
+.studyPin[hidden],#studyPins[hidden]{display:none!important}
+.studyPin:before{content:"";position:absolute;top:100%;left:var(--pin);width:1px;height:19px;background:#d7fffbba}
+.studyPin:after{content:"";position:absolute;top:calc(100% + 17px);left:calc(var(--pin) - 4px);width:7px;height:7px;border-radius:100%;background:#94ffed;box-shadow:0 0 0 4px #66ede440,0 0 9px #fff}
+.studyPin:hover,.studyPin:focus-visible{background:#105971}
+.shipScale{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;border-left:3px solid #80f3d8;background:#28647138;padding:11px 16px;margin-top:15px;border-radius:0 14px 14px 0}
+.shipScale svg{grid-row:1/3;width:26px;color:#80f3d8}.shipScale small{opacity:.83;line-height:1.65}
+@media(max-width:760px){#place small{white-space:normal;font-size:10px;line-height:1.25}.studyPin{font-size:11px}#studyPins{z-index:0}}
+

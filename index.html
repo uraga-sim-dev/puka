@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' data: blob: file:; font-src 'self' file:; connect-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>プカと7つの海 | Puka and the Seven Seas</title>
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./survey.css">
+<link rel="stylesheet" href="./family.css">
+<link rel="stylesheet" href="./star-chart.css">
+<link rel="stylesheet" href="./atlas-panel.css">
+<link rel="stylesheet" href="./study.css">
+<link rel="stylesheet" href="./beacons.css">
+<link rel="stylesheet" href="./reading.css">
+<link rel="stylesheet" href="./first-dive.css">
+</head>
+<body>
+<canvas id="water" aria-label="プカと7つの海"></canvas>
+<div id="shade"></div><div id="frame"></div>
+<main id="intro">
+  <div class="ocean-loading" role="status">
+    <svg width="146" height="108" viewBox="0 0 146 108" aria-hidden="true">
+      <g fill="none" stroke="#9cfff2" opacity=".7" stroke-width="2">
+        <circle cx="115" cy="24" r="7"/><circle cx="105" cy="8" r="3"/><circle cx="128" cy="15" r="4"/>
+      </g>
+      <path fill="#acdce8" d="M48 62 Q-6 42 5 62 Q14 77 46 76 M98 62 Q152 42 141 62 Q132 77 100 76"/>
+      <path stroke="#f9c852" stroke-width="5" d="M73 40V19"/><circle fill="#ffdb62" cx="73" cy="19" r="8"/>
+      <ellipse cx="73" cy="66" rx="45" ry="36" fill="#ddfaff"/>
+      <path fill="#ffc946" d="M35 47C52 24 94 24 111 47Q73 36 35 47"/>
+      <rect x="33" y="47" width="80" height="49" rx="24" fill="#03243f"/>
+      <g fill="#96fff2"><ellipse cx="55" cy="70" rx="5" ry="8"/><ellipse cx="91" cy="70" rx="5" ry="8"/></g>
+      <path stroke="#96fff2" fill="none" stroke-linecap="round" stroke-width="3" d="M67 77Q73 82 79 77"/>
+    </svg>
+    <strong>うみを よみこんでいるよ</strong>
+    <span lang="en">Getting the ocean ready…</span>
+  </div>
+</main><section id="hud" hidden></section>
+<div id="tools"></div><div id="cursor"></div>
+<aside id="shutter" hidden></aside>
+<div id="toast" role="status"></div>
+<dialog id="dialog" aria-labelledby="panelName"></dialog>
+<noscript><style>.ocean-loading{display:none}</style>JavaScript をオンにして開いてください。 Enable JavaScript to play.</noscript>
+<script>
+window.addEventListener('error',function(e){
+if(e.target?.dataset?.tile)return;
+if(!document.getElementById('error')){
+const msg=document.createElement('section');msg.id='error';
+msg.textContent=(document.documentElement.lang==='en'?'Check the game files and WebGL settings. ':'起動に必要なファイルと WebGL の設定を確認してください。 ')+(e.message||e.target?.src||'');document.body.append(msg);
+}},true);
+</script>
+<script src="vendor/three.min.js"></script>
+<script src="data/geo.js"></script>
+<script src="data/inland.js"></script>
+<script src="atlas.js"></script>
+<script src="life-fish.js"></script>
+<script src="life-bottom.js"></script>
+<script src="life-large.js"></script>
+<script src="life-soft.js"></script>
+<script src="life-reeffish.js"></script>
+<script src="life-benthos.js"></script>
+<script src="life-swimmers.js"></script>
+<script src="life-abyss.js"></script>
+<script src="life-inverts.js"></script>
+<script src="life-polar.js"></script>
+<script src="life-mediterranean.js"></script>
+<script src="life-atlantic.js"></script>
+<script src="life-ice-seas.js"></script>
+<script src="data/fresh-study.js"></script>
+<script src="data/reef-study.js"></script>
+<script src="life-specimens.js"></script>
+<script src="life-detail.js"></script>
+<script src="life-west.js"></script>
+<script src="data/verified-names.js"></script>
+<script src="fauna.js"></script>
+<script src="data/guide-waters.js"></script>
+<script src="guide-pairs.js"></script>
+<script src="history.js"></script>
+<script src="wrecks-pacific.js"></script>
+<script src="wrecks-med.js"></script>
+<script src="wrecks-atlantic.js"></script>
+<script src="wrecks-core.js"></script>
+<script src="wrecks-fixes.js"></script>
+<script src="wrecks-deep.js"></script>
+<script src="wrecks-north.js"></script>
+<script src="wrecks-south.js"></script>
+<script src="wreck-index.js"></script>
+<script src="units.js"></script>
+<script src="navigation.js"></script>
+<script src="data/regions.js"></script>
+<script src="data/ids.js"></script>
+<script src="grid-codec.js"></script>
+<script src="cache.js"></script>
+<script src="terrain.js"></script>
+<script src="survey.js"></script>
+<script src="features-networks.js"></script>
+<script src="features-civil.js"></script>
+<script src="seas.js"></script>
+<script src="landmarks.js"></script>
+<script src="data/map-depth.js"></script>
+<script src="map-panel.js"></script>
+<script src="data/stars.js"></script>
+<script src="star-chart.js"></script>
+<script src="feature-models.js"></script>
+<script src="surface.js"></script>
+<script src="ocean.js"></script>
+<script src="models.js"></script>
+<script src="fieldnotes.js"></script>
+<script src="wonders.js"></script>
+<script src="heritage.js"></script>
+<script src="exhibits.js"></script>
+<script src="game.js"></script>
+<script src="globe.js"></script>
+<script src="audio.js"></script>
+<script src="specimen.js"></script>
+<script src="family.js"></script>
+<script src="beacons.js"></script>
+<script src="warp.js"></script>
+<script src="language.js"></script>
+<script src="data/readings.js"></script>
+<script src="reading.js"></script>
+<script src="ui.js"></script>
+</body></html>

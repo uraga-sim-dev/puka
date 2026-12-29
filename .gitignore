@@ -1,0 +1,21 @@
+# GitHub Pages uses only the static game, documentation and attribution files.
+/*
+!/.gitignore
+!/.gitattributes
+!/.nojekyll
+!/index.html
+!/LICENSE.txt
+!/*.md
+!/*.css
+!/*.js
+!/*.svg
+!/vendor/
+!/data/
+/vendor/*
+!/vendor/three.min.js
+!/vendor/LICENSE-THREE.txt
+!/vendor/OFL.txt
+!/vendor/ZenMaruGothic-Black.ttf
+/data/**
+!/data/**/
+!/data/**/*.js

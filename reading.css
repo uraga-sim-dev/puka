@@ -1,0 +1,48 @@
+/* Keep furigana in a separate line box above the original kanji. */
+:lang(ja) ruby{ruby-position:over;ruby-align:space-around;letter-spacing:normal}
+:lang(ja) rt{font-family:"Yu Gothic UI","Meiryo",sans-serif;font-weight:600;font-size:clamp(11px,.63em,15px);letter-spacing:0;line-height:1.08;text-shadow:0 1px 2px #00223c42}
+:lang(ja) .logo rt{font-family:maru,sans-serif;font-size:.23em;letter-spacing:.12em;text-shadow:0 2px 4px #003c57}
+puka-text{display:inline;line-height:inherit;unicode-bidi:isolate}
+:lang(ja) .panel p,:lang(ja) .content p,:lang(ja) .prefBody p,:lang(ja) #goBox p,:lang(ja) .minor,:lang(ja) .panel small{line-height:2.15}
+:lang(ja) .panel p{font-size:17px}
+:lang(ja) .panel .band,:lang(ja) .box,:lang(ja) .prefBody .option,:lang(ja) .coastCard{line-height:1.95}
+:lang(ja) #label small,:lang(ja) #place small,:lang(ja) .row small,:lang(ja) .mapResult small,:lang(ja) #bottom{line-height:1.72}
+:lang(ja) #place strong,:lang(ja) #label strong,:lang(ja) #nav button,:lang(ja) #speed button,:lang(ja) .chips button,:lang(ja) .row span,:lang(ja) .panel h3,:lang(ja) .panel h4,:lang(ja) #goBox strong{line-height:1.55}
+:lang(ja) #nav button,:lang(ja) #speed button{font-size:15px}
+:lang(ja) #nav button{gap:4px;min-width:79px}
+:lang(ja) #distant .beaconText b,:lang(ja) .nearLandmark b,:lang(ja) #distant .beaconText small,:lang(ja) .nearLandmark span,:lang(ja) .mapResult strong{line-height:1.9}
+:lang(ja) #distant .beaconClose .routes,:lang(ja) #distant .beacon:hover .routes,:lang(ja) #distant .beacon:focus-within .routes{padding-top:61px}
+:lang(ja) #distant .beaconDetail .routes{padding-top:92px}
+:lang(ja) #place{max-width:33vw}
+:lang(ja) #hud #historyRead,:lang(ja) #hud #goal{top:calc(var(--pad) + 104px)}
+:lang(ja) .chips button{padding:6px 9px}
+:lang(ja) .panel h3{margin-bottom:10px}
+:lang(ja) .panel .row{min-height:64px}
+:lang(ja) .studyPin{line-height:1.7}
+:lang(ja) .side{overflow-y:auto}
+#swimStats{display:flex;align-items:center;gap:12px}
+#velocity{font:700 14px 'Segoe UI',sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 2px 3px #001c3c;color:#efffff}
+#diveKey{font-size:14px;line-height:1.45;padding:6px 12px;border-radius:24px;color:#bafff3;white-space:nowrap}
+#diveKey.busy{background:#ffdf90;color:#10334b}
+.warpFlag{font-weight:800;font-size:13px;background:#ffde80;color:#092845;border-radius:18px;padding:5px 10px}
+#hud :is(.glass,.circle,.tag,.pill,.switch){backdrop-filter:none}
+#distant .warpFirst .routes .diveTo{background:#072a43ef;color:white;border-color:#b5eeff7d}
+#distant .warpFirst .routes button:last-child{background:#ffda6a;color:#102f47;border-color:#fff6bc}
+#hud #depth .meter{font-size:15px}
+#hud #depth #bottom{font-size:13px}
+@media(max-width:1000px){
+ :lang(ja) #place{max-width:39vw}
+ :lang(ja) #nav button{min-width:59px;font-size:13px;padding:7px}
+ :lang(ja) #hud #historyRead,:lang(ja) #hud #goal{top:calc(var(--pad) + 100px)}
+}
+@media(max-height:640px){
+ :lang(ja) .row small,#helpKeys{display:none}
+ #depth{gap:4px}#hud #depth .meter{font-size:12px}
+ #depth #chart{padding:3px 6px}
+}
+@media(max-width:610px){
+ :lang(ja) #place{max-width:86vw}
+ :lang(ja) #hud #historyRead,:lang(ja) #hud #goal{top:156px}
+ #depth{gap:5px}#hud #nav button{min-width:40px;font-size:12px}
+ #swimStats{gap:7px}#diveKey{font-size:13px}
+}

@@ -1,0 +1,22 @@
+.pukaSky{height:100%;width:100%;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) min(34%,350px);gap:12px;container-type:inline-size;background:linear-gradient(120deg,#06142a,#0b2740);color:#effaff;border:1px solid #8cdeff32;border-radius:20px;box-sizing:border-box}
+.pukaSky .psView{position:relative;min-height:300px;background:radial-gradient(closest-side,#22477455,#07214300)}
+.pukaSky canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:manipulation}
+.pukaSky aside{display:flex;flex-direction:column;gap:12px;justify-content:safe center;min-height:0;overflow:auto;background:#143c58a6;padding:18px 20px;border-left:1px solid #9ccefb27;text-align:left;font-size:14px;line-height:1.55}
+.pukaSky .psCap{font-size:12px;letter-spacing:.13em;font-weight:800;color:#7cede2}
+.pukaSky .psPos{font-size:19px;margin:-7px 0 0;font-variant-numeric:tabular-nums}
+.pukaSky label{display:grid;grid-template-columns:1fr auto;gap:4px;font-size:14px;color:#c3d9ee}
+.pukaSky label b{color:#fff;font-size:15px}
+.pukaSky input{grid-column:1/-1;margin:0;width:100%;height:23px;cursor:pointer;accent-color:#72eadc}
+.pukaSky .psButtons{display:flex;gap:8px}
+.pukaSky .psButtons button{flex:1;font-size:14px;color:#bcdbf0;border:1px solid #7bacc670;border-radius:22px;min-height:35px}
+.pukaSky .psButtons button[aria-pressed=true]{background:#7ceddc;color:#0b3349;border-color:transparent}
+.pukaSky section{padding:12px;background:#061b33a6;border-radius:16px}
+.pukaSky select{margin:6px 0 8px;width:100%;border-radius:8px;border:1px solid #84cee750;padding:6px 10px;font-size:16px;background:#11344f;color:#ffe595;font-weight:bold}
+.pukaSky option{color:#effaff;background:#143450}
+.pukaSky .psData{font-size:12px;color:#d3e7fc;font-variant-numeric:tabular-nums}
+.pukaSky aside p{margin:0;color:#d2e4f2;font-size:13px;line-height:1.65}
+.pukaSky aside small{color:#9fc5db;font-size:11px}
+@container (max-width:750px){
+ .pukaSky .psView{grid-column:1/-1;min-height:clamp(295px,95cqw,450px)}
+ .pukaSky aside{grid-column:1/-1;overflow:visible;min-height:max-content;padding:15px;gap:10px}
+}

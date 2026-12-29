@@ -33,6 +33,8 @@
 #hud #localInfo{top:calc(var(--edge) + 194px);max-width:var(--rail);gap:5px}
 #hud #localInfo button{font-size:13px;padding:5px 9px;min-height:37px}
 #hud #swimStats .meter{display:block}
+#hud #swimReadout{flex-wrap:nowrap}
+#hud #place strong{min-width:0}
 #hud #padHint,#hud #mouseHint{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;background:#052b46cc;box-shadow:0 3px 12px #05273628;border-radius:32px;color:#fff;font:bold 17px/1.5 maru,sans-serif;padding:8px 18px}
 #hud #padHint{top:calc(var(--edge) + 62px);border:1px solid #b3fff77d}
 #hud #mouseHint{top:auto;left:auto;transform:none;right:var(--edge);bottom:calc(var(--pad-y) + var(--pad-size) + 93px);color:#c3fff8;font-size:13px;padding:6px 11px}
@@ -60,7 +62,7 @@
  #hud #swimStats .meter{font-size:12px}
  #hud #swimStats #velocity{font-size:13px}
  #hud #swimReadout #depth .meter{display:none}
- body.active #tools{top:61px;right:var(--edge);gap:4px}
+ body.active #tools{top:61px;right:clamp(8px,3vw,20px);gap:4px}
  body.active #tools .circle{width:34px;height:34px}
  #hud #speed{top:102px;gap:2px}
  #hud #controls:not([hidden])~#diveMap{top:102px}
@@ -90,6 +92,10 @@
  #hud #nav button{gap:1px}
  #hud #nav button svg{width:16px;height:16px}
 }
+@media(max-width:355px){
+ body.active #tools .circle{width:30px;height:34px}
+ #hud #localInfo button{padding-inline:3px;font-size:10px}
+}
 @media(max-height:560px) and (min-width:551px){
  #hud{--edge:7px;--pad-size:clamp(128px,36vh,164px);--rail:clamp(142px,20vw,184px);--pad-y:7px}
  #hud #swimReadout{min-height:39px;max-width:calc(100vw - 262px);padding:4px 0}
@@ -118,6 +124,13 @@
  #hud #lookPad span{font-size:13px}
  #intro .start:has(.resumeDive){gap:4px;margin-top:1vh}
  #intro .start:has(.resumeDive) button{min-height:32px;font-size:13px}
+}
+@media(max-height:560px) and (min-width:551px) and (pointer:coarse){
+ #hud #swimReadout #swimStats .meter{display:block;font-size:11px}
+ #hud #padHint{top:10px;left:calc(50% - 25px);font-size:clamp(11px,1.6vw,14px);padding:5px 8px}
+}
+@media(max-height:560px) and (min-width:551px) and (max-width:680px){
+ #hud #padHint{top:95px;left:calc(var(--rail) + 16px);transform:none;z-index:2}
 }
 @media(max-height:560px) and (max-width:705px){
  #hud #nav button svg,#hud #mouseHint{display:none}

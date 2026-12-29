@@ -184,7 +184,7 @@ function frame(){
  // Keep just one nearby name. A narrow hysteresis band avoids flicker on the edge.
  const tag=$('sighting');
  let next=null;
- if(S.labels&&!history){
+ if(hudShown&&S.labels&&!history){
   for(const o of G.animals){
    if(!o.visible||o.range>(o===focus?6:5.5)||o.screen.y<Math.max(145,innerHeight*.19)||o.screen.y>innerHeight*.9||o.screen.x<innerWidth*.05||o.screen.x>innerWidth*.95)continue;
    if(!next||o.range<next.range)next=o;
@@ -672,7 +672,7 @@ function help(){
  ['Shift / F',t('1でShiftを押すと、押している間だけ2に。Fで6、もう一度押すと1に戻ります。','Hold Shift at level 1 to cruise at level 2. F switches to 6, then back to 1.')],
  ['R / Esc',t('自動で前進 / 停止・閉じる','Auto-swim / stop or close')],['M / B / E',t('地球儀 / 図鑑 / 表示中の名前を読む','Globe / field guide / inspect the label')],
  ['P / Enter',t('写真モード / 撮影。下のボタンで 1～12 倍を選べます。名前やプカは写りません。','Photo mode / capture. Choose 1× to 12×. Labels and Puka stay out of the photo.')],
- ['J / H / Tab',t('記録 / 海の記憶 / 目的地の表示を切り替え','Log / history / toggle destination')]];
+ ['J / H / Tab',t('記録 / 海の記憶 / ボタンをかくす・だす','Log / history / hide or show controls')]];
  open('help',t('遊び方','Controls'),'help',box('<p>'+t('プカは海の中を旅する観測フロート。行きたい海を選んで、好きな速さで泳いでみよう。','Puka is a little observation float. Pick a place and swim at your own pace.')+'</p><table>'+rows.map(([a,b])=>'<tr><td><kbd>'+a+'</kbd></td><td>'+b+'</td></tr>').join('')+'</table><p>'+t('名前が見えるだけで記録されます。金色のメモリは近くを通ると拾えます。図鑑は初めから全部読めます。','A name on screen records a sighting. Swim past gold memories to collect them. The entire guide is open from the start.')+'</p>'+action(btn('origin',t('プカのお話','Puka’s story'),'book')+btn('settings',t('設定','Settings'),'settings')+btn('credits',t('出典と制作','Credits & sources'),'book'))));
 }
 function sound(){window.SeaSound?.set(S.sound&&G.panel!=='break',S.volume,G.area,G.fast,S.ambience);}
@@ -813,7 +813,7 @@ window.addEventListener('keydown',e=>{
  if(k==='KeyF'&&!G.site?.story){doAction(G.speed===5?'speed0':'speed5');return;}
  if(k==='KeyR'){if(G.approaching){G.stop();G.speed=0;return}G.auto=!G.auto;}
  if(k==='KeyS'||k==='ArrowDown')G.auto=false;
- if(k==='Tab'&&!G.photo){controls(true);updateControls(G.site,G.loc,G.site?.story);S.goalOff=!$('goal').hidden;G.save();return;}
+ if(k==='Tab'&&!G.photo){controls(!hudShown);return;}
  let a=({KeyT:'survey',KeyM:'map',KeyH:'history',KeyB:'guide',KeyJ:'log',KeyE:'read'})[k];
  if(a&&!G.photo){doAction(a);return;}
  G.keys.add(k);

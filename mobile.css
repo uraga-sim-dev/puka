@@ -184,8 +184,12 @@ body.active #tools{right:calc(clamp(12px,1.8vw,28px) + 96px)}
  #hud #localInfo{top:65px;max-width:45vw;gap:4px}
  #hud #localInfo button{font-size:12px;min-height:34px;padding:5px 9px}
  #hud #swimMenu{width:calc(100% - 2 * var(--edge));gap:4px}
- #hud #speed{width:min(43vw,205px);bottom:calc(var(--edge) + 96px);gap:2px;padding:4px}
- #hud #controls:not([hidden])~#diveMap{width:min(43vw,185px);bottom:calc(var(--edge) + 96px)}
+ #hud #speed{width:min(43vw,205px);bottom:calc(var(--edge) + 126px);gap:2px;padding:4px}
+ #hud #controls:not([hidden])~#diveMap{width:min(43vw,185px);bottom:calc(var(--edge) + var(--menu-height,118px) + 8px)}
+ #hud #controls:not([hidden])~#diveMap canvas{aspect-ratio:2.6}
+ #hud #controls:not([hidden])~#diveMap .currentSea{padding:4px 7px;font-size:12px}
+ #hud #controls:not([hidden])~#diveMap .zoomRow button{font-size:12px;min-height:35px}
+ #hud #controls:not([hidden])~#diveMap .zoomRow svg{display:none}
  #hud #nav button{padding:3px 1px;font-size:12px;gap:1px}
  #hud #nav button svg{width:20px;height:20px}
  #hud #motionKeys :is(#diveKey,#reverseDive){min-height:39px;padding:3px 10px}

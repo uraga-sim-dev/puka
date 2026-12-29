@@ -72,6 +72,16 @@ dialog:has(#chartsSide) header,dialog:has(#skyChart) header{padding:14px 24px;ga
 #chartsSide #tabs button{padding:7px 3px;min-width:0;white-space:normal;line-height:1.22}
 #chartsSide #tabs button.on{background:var(--surf);color:var(--ink)}
 #mapKey b{display:grid;place-items:center;background:#79e9e0;color:#082e48;border-radius:50%;width:20px;height:20px}
+#tapHint{display:none;position:absolute;top:12px;left:12px;pointer-events:none;align-items:flex-start;gap:5px;flex-direction:column;font-weight:700}
+#chartsSide[data-view=start]+#globeArea #tapHint{display:flex}
+#tapHint span,#tapHint button{background:#06283de8;padding:7px 12px;border-radius:20px;font-size:14px}
+#tapHint button{pointer-events:auto;min-height:39px;border:1px solid #89efe7a8;color:#b0fff1}
+#tapHint button:hover,#tapHint button:focus-visible{background:#18576c;color:#fff}
+@media(max-width:740px),(max-height:520px){
+ #tapHint{left:5px;top:5px;gap:3px}
+ #tapHint span,#tapHint button{padding:4px 7px;font-size:12px}
+ #tapHint button{min-height:32px}
+}
 #clusterTray .trayTop{position:sticky;z-index:1;top:-13px;padding:6px 2px;background:#082b46}
 #clusterTray>button{background:#17425e;border:0;box-shadow:none;flex-wrap:nowrap;gap:10px;text-align:left;margin-top:4px}
 #clusterTray>button>i{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;color:var(--pin);background:#092943;flex:none}

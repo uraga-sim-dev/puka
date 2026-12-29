@@ -38,6 +38,7 @@ for(const row of window.FishMeasurements||[]){
  const [back,flank,belly,fin]=palette;
  function build(group){
   const skin=new Skin(),small=low(),Lbody=eel||knife?.954:.80,start=-.49,end=start+Lbody;
+  group.userData.standardLength=Lbody; // Snout to tail base in local model units.
   const h=D/L*Lbody/2,w=W/L*Lbody/2,head=H/L*Lbody/2,jaw=J/L*Lbody,mouth=M/L*Lbody/2,tail=T/L*Lbody/2,tw=U/L*Lbody/2;
   const x=t=>start+Lbody*t;
   const chin=armour||loach?-.43*head:heading?.13*head:-.1*head;

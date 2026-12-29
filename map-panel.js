@@ -1,5 +1,5 @@
 // Layer state is local to the map. Regional symbols are deliberately not cable routes.
-window.openMarineMap=({initial,simple,open,t,txt,nm,I,btn,circle,row,searchBox,selectPoint,guide,travel})=>{
+window.openMarineMap=({initial,simple,open,t,txt,nm,I,btn,circle,row,searchBox,selectPoint,guide,travel,say})=>{
  const $=id=>document.getElementById(id);
  const landmarks=new Map((Nav.landmarks||[]).map(p=>[p.id,p]));
  const union=sites=>[...new Map([...sites,...landmarks.values()].map(p=>[p.id,p])).values()];
@@ -40,12 +40,13 @@ window.openMarineMap=({initial,simple,open,t,txt,nm,I,btn,circle,row,searchBox,s
  '<div id="filters"><select aria-label="'+t('時代','Period')+'" id="mapYear">'+options(years)+'</select><select aria-label="'+t('深さ','Depth')+'" id="mapDepth">'+options(depths)+'</select></div>'+
  '<div id="wreckRegions" hidden></div>'+
  '<div id="mapCount"></div><div class="list" id="rows"></div></aside>'+
- '<section id="globeArea"><canvas id="planet" aria-label="'+t('海の地図・地点を選択','Ocean map')+'"></canvas>'+
+ '<section id="globeArea"><canvas id="planet" aria-label="'+t('海の地図・海をタップですぐ行く','Ocean map · Tap water to travel')+'"></canvas>'+
+ '<div id="tapHint"><span>'+t('海をタップで すぐ行く','Tap water to travel')+'</span>'+btn('togglePins',t('印をかくす','Hide pins'),'pin','pill')+'</div>'+
  '<div id="zoom">'+circle('plus','plus',t('拡大','Zoom in'))+circle('minus','minus',t('縮小','Zoom out'))+circle('me','compass',t('現在地','Location'))+'</div>'+
  '<div id="mapKey"></div><div id="northTick">N <b>↑</b></div>'+
  '<div id="layerTray" hidden></div><div id="clusterTray" hidden></div><div id="goBox"></div></section>',extra);
  const set=new Set(all.map(x=>x.id));
- let view=simple?'start':'full',animalPins;
+ let view=simple?'start':'full',animalPins,pinsHidden=false;
  const lifeView=()=>view==='animals'||view==='samples';
  function animals(){
   if(!animalPins){
@@ -120,7 +121,7 @@ window.openMarineMap=({initial,simple,open,t,txt,nm,I,btn,circle,row,searchBox,s
   const sel=$('rows').querySelector('.active');sel?.classList.remove('active');
   if(p?.id)$('rows').querySelector('[data-a="marker:'+p.id+'"]')?.classList.add('active');
   if(!p||p.empty){
-    $('goBox').innerHTML='<div class="emptyMap">'+t('地図の印か、左の一覧から選んでね。','Choose a marker or a list entry.')+'</div>';return;
+    $('goBox').innerHTML='<div class="emptyMap">'+t('海をタップすると、そこへ行けるよ。','Tap the water to go there.')+'</div>';return;
   }
   const kind=type(p), water=Nav.water(p,p), q=quantity(p)??water.bottom;
   const date=p.yearLabel?txt(p.yearLabel):p.year?p.year+t('年',''):'';
@@ -156,20 +157,32 @@ window.openMarineMap=({initial,simple,open,t,txt,nm,I,btn,circle,row,searchBox,s
    items.map(p=>btn('marker:'+p.id,badge(type(p))+'<span>'+nm(p)+'<small>'+detail(p,true)+'</small></span>'+I('next'))).join('');
  }
  function displayPins(){
+   if(pinsHidden&&view==='start')return [];
    if(!lifeView())return visible;
    // One marker per observation area. Keep the selected species on top.
    const areas=new Map();
    for(const x of visible)if(!areas.has(x.habitat)||x.id===picked?.id)areas.set(x.habitat,x);
    return [...areas.values()];
  }
- lists();map=createGlobe($('planet'),initial,displayPins,nm,selected,cluster,{kinds,type});
+ async function jump(p){
+   if(!await travel(p)||Game.panel||!Game.playing)return;
+   const lead=p.adjusted?t('近くの海へ　','Nearby sea · '):'';
+   const label=Game.info.kind==='inland'?t('設定水深 ','Simulated depth '):t('推定水深 ','Est. depth ');
+   say(lead+Nav.coords(Game.loc,4)+'　'+label+Units.depth(Game.info.bottom,1,0));
+ }
+ lists();map=createGlobe($('planet'),initial,displayPins,nm,selected,cluster,{kinds,type,jump});
  map.findPin=id=>visible.find(x=>x.id===id);
  const events=$('dialog');
  const handle=e=>{
   const b=e.target.closest('button[data-a]');if(!b||Game.panel!=='map')return;
   const a=b.dataset.a;
+  map.cancelTap();
   $('clusterTray').hidden=true;
-  if(a.startsWith('browse:')){
+  if(a==='togglePins'){
+   pinsHidden=!pinsHidden;
+   b.innerHTML=I('pin')+(pinsHidden?t('印を出す','Show pins'):t('印をかくす','Hide pins'));
+   map.redraw();
+  }else if(a.startsWith('browse:')){
    view=a.slice(7);reset();layout();
    $('layerTray').hidden=true;
    explicit=view!=='start'&&view!=='full';

@@ -35,6 +35,8 @@ place('stream','current','メキシコ湾流','Gulf Stream',27,-79.5,'フロリ�
 place('fundy','tide','ファンディ湾の潮','Tides of Fundy',45,-65.6,'カナダ東部','Eastern Canada','潮が満ちたときと引いたときで、海面の高さが大きく変わる湾だよ。','The height of the water changes dramatically between high and low tide here.','NOAA','https://oceanservice.noaa.gov/facts/highesttide.html');
 place('bank','bottom','ジョージズバンクの砂','Georges Bank sands',41.7,-67,'北西大西洋','Northwest Atlantic','流れが砂を運び、海の底に大きな波のような模様をつくるよ。小石の広がる場所もあるんだ。','Currents shape underwater sand waves. Some parts of the bank are covered with gravel.','USGS','https://pubs.usgs.gov/fs/georges-bank/');
 place('reef','zone','サンゴ礁を守る海域','Protected reef waters',-16.575,146.055,'グレートバリアリーフ','Great Barrier Reef','サンゴの海を守るため、魚をとらずに観察する区域があるよ。印は海域の紹介で、境界線は示していないよ。','Some zones protect reef life by limiting fishing. This marker introduces the region and does not show zone boundaries.','Reef Authority','https://www.gbrmpa.gov.au/access/zoning/how-it-works');
+// JCUFN representative point via Marine Regions 34417, distinct from the Hatsushima seep.
+place('sagami-trough','wonder','相模トラフ','Sagami Trough',34.87909,139.52317,'相模湾から伊豆大島の東へ','Sagami Bay to the east of Izu Oshima','海の底に、はばの広い谷が続いているよ。トラフは海溝よりも浅く、ゆるやかなくぼみなんだ。海底の形を横から見てみよう。','A trough is a broad valley on the sea floor. It is usually shallower and has gentler slopes than a trench. See its shape from the side.','JCUFN / Marine Regions','https://www.marineregions.org/gazetteer.php?id=34417&p=details');
 place('japan','wonder','日本海溝','Japan Trench',38.3,144,'東北地方の沖','Off northeastern Japan','海のプレートが、陸側のプレートの下にもぐりこむところだよ。船から海底に向けて長い管を下ろし、地面の下を調べた人たちがいるんだ。','An oceanic plate descends below another plate here. Scientists have drilled into the bed below this deep water.','JAMSTEC','https://www.jamstec.go.jp/chikyu/j/exp343/science.html');
 place('blue','wonder','グレート・ブルーホール','Great Blue Hole',17.315,-87.535,'ベリーズ・ライトハウス環礁','Lighthouse Reef · Belize','石灰岩のくぼみは、直径約300 m、深さは120 m以上。地形の格子より小さいので、穴をのぞく模型を別に重ねているよ。左下は周辺の格子の深さだよ。','The limestone hollow is about 300 m wide and over 120 m deep. It is smaller than a grid cell. The display shows the regional depth with a separate model of the opening.','NASA Earth Observatory','https://science.nasa.gov/earth/earth-observatory/lighthouse-reef-and-the-great-blue-hole-147158/');
 place('cave','wonder','海底洞窟と鍾乳石','A flooded cave',32.38,-64.7,'バミューダ周辺','Bermuda region','海面が今より低かったころに、水がしたたってできた石のつらら。海面が上がって、水の中に残ったんだ。ここでは洞窟の入り口を外から見てみよう。','Drops of water built stone icicles when sea level was lower. As sea level rose, caves flooded. Look into the cave from outside.','Bermuda Department of Planning','https://planning.gov.bm/wp-content/uploads/2018/11/State-of-the-Environment.pdf#page=75');
@@ -48,13 +50,14 @@ for(const p of list){
  if(Nav.byId(p.id)||!kinds[p.kind])throw Error('Map feature: '+p.id);
  p.feature=true;p.area=p.kind==='vent'?'vent':p.kind==='zone'?'reef':'ocean';
  p.region=[p.areaJa,p.areaEn];p.note=[p.descJa,p.descEn];
- p.depth=({'sea-axial':1545,'sea-rift':2474,'sea-gulf':1677,'sea-japan':7162,'sea-blue':1.55,'sea-cave':11,'sea-brine':648,'sea-fall':2918,'sea-sagami':1087,'sea-shelf':76,'sea-savo':10})[p.id]??9;
+ p.depth=({'sea-axial':1545,'sea-rift':2474,'sea-gulf':1677,'sea-sagami-trough':1435.5,'sea-japan':7162,'sea-blue':1.55,'sea-cave':11,'sea-brine':648,'sea-fall':2918,'sea-sagami':1087,'sea-shelf':76,'sea-savo':10})[p.id]??9;
  p.natural=science.includes(p);Nav.all.push(p);
 }
 const scenes={
  'sea-axial':['volcano',-.186],'sea-rift':['smokers',-.13],rise:['smokers',-.13],
  'sea-gulf':['seep',-.19],'sea-sagami':['seep',-.21],'sea-brine':['brine',-.29],
  'sea-blue':['hole',-.48],'sea-fall':['whale',-.28],'sea-cave':['cave',-.07],
+ 'sea-sagami-trough':['trough',-.17],
  'sea-shelf':['shelf',-.22],'sea-savo':['reef',-.12],
  mariana:['hadal',-.09],tonga:['hadal',-.12],'sea-japan':['hadal',-.12],java:['hadal',-.1],
  bermuda:['bermuda',-.08],atlantis:['palace',.035],uraga:['channel',0],okinawa:['kerama',0]
@@ -67,8 +70,8 @@ Nav.byId('rise').depth=2637;Nav.byId('tonga').depth=10747;
 Nav.byId('rise').note=heat;Nav.byId('sea-rift').spec=heat;
 Nav.byId('atlantis').fiction=true;
 Nav.byId('sea-japan').area='trench';Nav.byId('sea-savo').area='reef';
-for(const k of ['sea-sagami','sea-gulf','sea-brine','sea-fall','sea-axial'])Nav.byId(k).area='deep';
-const wonders=['sea-axial','rise','mariana','tonga','sea-japan','sea-blue','sea-cave','sea-brine','sea-fall','sea-sagami','sea-gulf','sea-rift','bermuda','atlantis','sea-savo','sea-shelf','okinawa','uraga','java'].map(Nav.byId);
+for(const k of ['sea-sagami-trough','sea-sagami','sea-gulf','sea-brine','sea-fall','sea-axial'])Nav.byId(k).area='deep';
+const wonders=['sea-axial','rise','mariana','tonga','sea-japan','sea-sagami-trough','sea-blue','sea-cave','sea-brine','sea-fall','sea-sagami','sea-gulf','sea-rift','bermuda','atlantis','sea-savo','sea-shelf','okinawa','uraga','java'].map(Nav.byId);
 const type=p=>p.feature?p.kind:p.story?'wreck':p.id?.startsWith('ne')||['river','lake'].includes(p.area)?'inland':'sea';
 const icon=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="'+kinds[k][2]+'" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="'+kinds[k][3]+'"/></svg>';
 const all=Array.from(new Set([...Atlas.places,...HistorySea.list,...list,...Inland.list.map(p=>Nav.byId(p.id)).filter(Boolean)]));

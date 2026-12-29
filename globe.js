@@ -36,7 +36,67 @@ function caption(ctx,text,size,scale=1,weight='bold'){
  return {width,height:size*scale+extra,extra,draw};
 }
 window.pukaCaption=caption;
-function globe(canvas,initial,points,name,select,openCluster=()=>{},{kinds,type}=SeaAtlas){
+// Negative terrain can be a dry basin (for example in Central Asia).
+// A coarse sea mask is only a guard against isolated lowlands. Depth and
+// the final position still come from the full grid. Keep a coastal margin.
+let marine;
+function nearMarine({lat,lon}){
+ const w=1440,h=720;
+ const col=x=>Math.floor((Nav.wrap(x)+180)*4)%w,row=y=>K(Math.floor((y+90)*4),0,h-1);
+ if(!marine){
+  marine=new Uint8Array(w*h);
+  const queue=new Int32Array(w*h);
+  let head=0,tail=0;
+  // Scan rows once. Sampling the compressed base during flood-fill would
+  // evict and re-decode the same tiles many times on mobile.
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)
+   if(Terrain.base.elevation((y+.5)/4-90,(x+.5)/4-180)<0)marine[y*w+x]=1;
+  function visit(x,y){
+   if(y<0||y>=h)return;
+   x=(x+w)%w;
+   const at=y*w+x;
+   if(marine[at]===1)queue[tail++]=at;
+   marine[at]=2;
+  }
+  // Named marine sites seed marginal seas whose straits can be lost at ¼°.
+  for(const p of [...Atlas.places,...HistorySea.list]){
+   if(p.area!=='lake'&&p.area!=='river')visit(col(p.lon),row(p.lat));
+  }
+  while(head<tail){
+   const at=queue[head++],x=at%w,y=Math.floor(at/w);
+   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)visit(x+i,y+j);
+  }
+ }
+ return marine[row(lat)*w+col(lon)]===2;
+}
+// Search from the tap in metres on the sphere, including across the date line.
+// A distant shore can first appear on the coarse map. Recheck the selected
+// shore on the detailed grid before allowing a jump. Never snap land to a river.
+async function nearbySea(tap,active){
+ const sea=p=>Geo.elevation(p.lat,p.lon)<=-2.8&&!Inland.water(p.lat,p.lon)&&nearMarine(p);
+ for(let pass=0;pass<4&&active();pass++){
+  let best=null;
+  for(let radius=40;!best&&radius<5e6;radius*=1.22){
+   for(let i=0;i<64;i++){
+    const bearing=i*Math.PI/32;
+    let point=Nav.step(tap,bearing,radius);
+    if(!sea(point))continue;
+    let lo=0,hi=radius;
+    while(hi-lo>15){
+     const mid=(lo+hi)/2,q=Nav.step(tap,bearing,mid);
+     if(sea(q)){hi=mid;point=q}else lo=mid;
+    }
+    if(!best||hi<best.distance)best={point,distance:hi};
+   }
+  }
+  if(!best)return null;
+  const {point}=best;
+  await Terrain.prefetch(point.lat,point.lon);
+  if(sea(point))return point;
+ }
+ return null;
+}
+function globe(canvas,initial,points,name,select,openCluster=()=>{},{kinds,type,jump}=SeaAtlas){
  if(!texture){
   texture=Geo.mapTexture(2048);W=texture.width;H=texture.height;
   px=texture.getContext('2d',{willReadFrequently:true}).getImageData(0,0,W,H).data;
@@ -169,7 +229,7 @@ function globe(canvas,initial,points,name,select,openCluster=()=>{},{kinds,type}
    title.draw(x,y,fixed?'#092843':'#edfaff',width-10*scale);
   }
   let active=forward(picked);
-  if(picked?.empty||(picked&&(picked.feature||picked.story||picked.life)&&!places.includes(picked)))active.z=-1;
+  if(picked?.empty||!places.length&&!picked.checking||(picked&&(picked.feature||picked.story||picked.life)&&!places.includes(picked)))active.z=-1;
   // All groupings and displaced symbols are screen-only. The original point remains the warp destination.
   const groups=[],spacing=scale*[40,37,34,32,30,29,29,29,29][zoom];
   function merge(a,b){
@@ -274,12 +334,40 @@ function globe(canvas,initial,points,name,select,openCluster=()=>{},{kinds,type}
   labels.forEach(drawLabel);
  }
  function redraw(){if(!request)request=requestAnimationFrame(draw);}
- let alive=true,panTimer;
+ let alive=true,panTimer,pending=null;
+ function cancelTap(){
+  if(!pending)return;
+  picked=pending.previous;pending=null;select(picked);redraw();
+ }
+ async function tap(q){
+  // Don't resize the globe or allow a slow terrain request to redirect a later tap.
+  const job=pending={previous:picked};
+  const active=()=>alive&&pending===job;
+  const pin={...q,id:'',ja:'選んだ地点',en:'Selected point',depth:10,checking:true};
+  picked=pin;select(pin);redraw();
+  await Terrain.prefetch(q.lat,q.lon);
+  if(!active())return;
+  let info=Nav.water(q);
+  if(info.bottom<2.8||!info.point&&!nearMarine(q)){
+   const coast=await nearbySea(q,active);
+   if(!active())return;
+   if(!coast){pin.land=true}
+   else{
+    Object.assign(pin,coast,{adjusted:true,ja:'近くの海',en:'Nearby sea'});
+    info=Nav.water(coast);
+   }
+  }
+  if(info.point)Object.assign(pin,{id:info.point.id,ja:info.point.ja,en:info.point.en});
+  pending=null;pin.checking=false;
+  select(pin);redraw();
+  if(!pin.land)jump(pin);
+ }
  function preloadMap(){
   clearTimeout(panTimer);
   if(zoom>=5)panTimer=setTimeout(()=>Terrain.prefetch(lat,lon).then(()=>{if(alive)redraw()}),90);
  }
  function choose(p,center=true){
+   pending=null;
    picked=p;if(center){lat=p.lat;lon=p.lon;if((p.feature||p.story||p.life)&&zoom<2)zoom=2;}
    if(p.land!==undefined)p={...p,checking:true},picked=p;
    select(p);redraw();
@@ -290,18 +378,25 @@ function globe(canvas,initial,points,name,select,openCluster=()=>{},{kinds,type}
     select(p);redraw();
    });
  }
- function magnify(dir){openCluster([]);zoom=K(zoom+dir,0,levels.length-1);redraw();preloadMap();}
+ function magnify(dir){cancelTap();openCluster([]);zoom=K(zoom+dir,0,levels.length-1);redraw();preloadMap();}
  canvas.onwheel=e=>{e.preventDefault();magnify(-Math.sign(e.deltaY));};
- canvas.onpointerdown=e=>{openCluster([]);canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,lat,lon,moved:false};};
+ canvas.onpointerdown=e=>{
+  if(!e.isPrimary){if(drag)drag.moved=true;return}
+  if(e.button!==0)return;
+  cancelTap();openCluster([]);canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,lat,lon,id:e.pointerId,moved:false};
+ };
  canvas.onpointermove=e=>{
-  if(!drag)return;
-  let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)<3)return;
+  if(!drag||e.pointerId!==drag.id)return;
+  let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)<(e.pointerType==='touch'?7:3))return;
   drag.moved=true;lat=K(drag.lat+dy*scale/(flat?ky:r)/rad,-90,90);lon=Nav.wrap(drag.lon-dx*scale/r/rad/(flat?1:Math.max(.1,Math.cos(lat*rad))));redraw();
  };
- canvas.onpointercancel=()=>{drag=null;redraw()};
+ canvas.onpointercancel=e=>{if(drag?.id===e.pointerId){drag=null;redraw()}};
  canvas.onpointerup=e=>{
-  let click=drag&&!drag.moved;drag=null;redraw();if(!click){preloadMap();return}
-  let x=e.offsetX*scale,y=e.offsetY*scale;
+  if(!drag||drag.id!==e.pointerId)return;
+  let click=!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<(e.pointerType==='touch'?7:3);
+  drag=null;redraw();if(!click){preloadMap();return}
+  const bounds=canvas.getBoundingClientRect();
+  let x=(e.clientX-bounds.left)*w/bounds.width,y=(e.clientY-bounds.top)*h/bounds.height;
   const text=labels.find(l=>Math.abs(l.x-x)<=l.w/2&&Math.abs(l.y-y)<=l.h/2);
   if(text){choose(text.m.p,false);if(text.m.members?.length>1)openCluster(text.m.members);return}
   let hit=markers.reduce((t,m)=>{let d=Math.min(Math.hypot(m.x-x,m.y-y),m.bar?Math.hypot(Math.max(0,Math.abs(m.x-x)-m.bar),m.y-y)+7*scale:Infinity);return d<t.d?{...m,d}:t},{d:17*scale});
@@ -315,12 +410,11 @@ function globe(canvas,initial,points,name,select,openCluster=()=>{},{kinds,type}
   }
   if(hit.p)return choose(hit.p,false);
   let q=inverse(x,y);if(!q)return;
-  const info=Nav.water(q);
-  choose({...q,ja:info.point?.ja||'選んだ地点',en:info.point?.en||'Selected point',id:info.point?.id||'',depth:10,land:info.bottom<2.8},false);
+  tap(q);
  };
  const observer=new ResizeObserver(redraw);observer.observe(canvas);
  choose(picked);
- return {choose,redraw,magnify,setFlat(v){flat=v;redraw()},center(a,b,z){lat=a;lon=b;zoom=z;redraw();preloadMap()},get zoom(){return zoom},get flat(){return flat},destroy:()=>{alive=false;clearTimeout(panTimer);observer.disconnect();cancelAnimationFrame(request);}};
+ return {choose,redraw,magnify,cancelTap,setFlat(v){flat=v;redraw()},center(a,b,z){lat=a;lon=b;zoom=z;redraw();preloadMap()},get zoom(){return zoom},get flat(){return flat},destroy:()=>{alive=false;clearTimeout(panTimer);observer.disconnect();cancelAnimationFrame(request);}};
 }
 window.createGlobe=globe;
 })();

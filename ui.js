@@ -43,7 +43,7 @@ function tools(){
 }
 function intro(){
  let logo=t('<div>プカ<span>と</span></div><b>7</b>つ<span>の</span>海','Puka<div><span>and the</span> <b>7</b> Seas</div>');
- $('intro').innerHTML='<div class="brand"><div class="eyebrow">'+t('PUKA　·　アルファ版 0.2.0','PUKA　·　ALPHA 0.2.0')+'</div><h1 class="logo '+(S.lang?'en':'')+'">'+logo+'<svg class="logoWave" viewBox="0 0 290 40" fill="none" aria-hidden="true"><path d="M3 26Q40 8 86 21T173 19T258 18" stroke="#79fbe7" stroke-width="9" stroke-linecap="round"/><circle cx="274" cy="15" r="5" fill="#fff"/><circle cx="289" cy="4" r="3" fill="#a8ffee"/></svg></h1><div class="start">'+
+ $('intro').innerHTML='<div class="brand"><div class="eyebrow">'+t('PUKA　·　アルファ版 0.3.0','PUKA　·　ALPHA 0.3.0')+'</div><h1 class="logo '+(S.lang?'en':'')+'">'+logo+'<svg class="logoWave" viewBox="0 0 290 40" fill="none" aria-hidden="true"><path d="M3 26Q40 8 86 21T173 19T258 18" stroke="#79fbe7" stroke-width="9" stroke-linecap="round"/><circle cx="274" cy="15" r="5" fill="#fff"/><circle cx="289" cy="4" r="3" fill="#a8ffee"/></svg></h1><div class="start">'+
  btn('start',(S.resumePosition!==false&&S.pos?t('つづきから','Continue'):t('泳ぎはじめる','Start swimming'))+I('next'),'play','primary')+
  btn('map',t('地球儀から選ぶ','Choose on globe')+I('next'),'globe','secondary')+
  btn('traffic',t('船とブイ','Ships & buoys')+I('next'),'anchor','secondary')+
@@ -323,7 +323,7 @@ function matches(p){
  return !q||[p.ja,p.en,Reading.kana(p.ja),p.latin,p.cat,p.family,...(p.marks||[]),...(p.sites||[]).map(k=>nm(Nav.byId(k))),...(p.spec||[]),...(p.linkInfo?.coasts||[]),...(p.wonder?p.note||[]:[]),...WreckIndex.terms(p),...(p.feature?SeaAtlas.kinds[p.kind].slice(0,2):[]),...(p.region||[]),...(p.sea!=null?Atlas.seas[p.sea]:[])].join(' ').toLowerCase().includes(q);
 }
 function globe(initial=G.site||{...G.loc,ja:'現在地',en:'Current position',id:G.loc.site}){
- planet=openMarineMap({initial,simple:!arguments.length,open,t,txt,nm,I,btn,circle,row,searchBox,selectPoint:p=>atlasSelection=p,guide,travel});
+ planet=openMarineMap({initial,simple:!arguments.length,open,t,txt,nm,I,btn,circle,row,searchBox,selectPoint:p=>atlasSelection=p,guide,travel,say});
 }
 function chart(){
  const fromMap=G.panel==='map';
@@ -333,11 +333,43 @@ function chart(){
 }
 const storyYear=p=>p.yearLabel?txt(p.yearLabel):String(p.year);
 const photoGrid=(pics)=>'<div class="grid">'+pics.map(p=>btn('pic:'+p.id,'<img alt="" src="'+p.data+'"><span>'+nm(Nav.byId(p.site))+' · '+float(p.depth,1)+' m</span>','','')).join('')+'</div>';
+// Section through the published marker. Sample the same terrain as the game.
+function troughProfile(p){
+ const pts=[];
+ for(let i=-24;i<=24;i++){
+  const q=Nav.step(p,Math.PI/4,i*500);
+  pts.push(Math.max(0,-Geo.elevation(q.lat,q.lon)));
+ }
+ const scale=Math.ceil(Math.max(...pts)/500)*500||500;
+ const y=d=>Math.round(16+94*d/scale);
+ const floor=pts.map((d,i)=>(12+7*i)+','+y(d)).join(' ');
+ const label=t('海底の断面','Sea floor profile');
+ return '<figure class="troughProfile"><figcaption>'+label+'　'+t('南西から北東へ','SW to NE')+' · '+Units.distance(24000)+'</figcaption>'+
+  '<svg role="img" aria-label="'+label+'" viewBox="0 0 360 120" width="100%">'+
+  '<rect width="360" height="120" rx="10" fill="#094060"/><path fill="#1582a1" d="M12 16H348V110H12Z"/>'+
+  '<polyline fill="#1c5466" stroke="#9ff1de" stroke-width="2" points="12,110 '+floor+' 348,110"/>'+
+  '<path stroke="#ffee8f" stroke-dasharray="4 3" d="M180 16V'+y(pts[24])+'"/>'+
+  '<circle cx="180" cy="'+y(pts[24])+'" r="4" fill="#ffeb8a"/>'+
+  '<text x="180" y="39" fill="#fff" stroke="#054465" stroke-width="3" paint-order="stroke" text-anchor="middle" font-size="16" font-weight="bold">'+Units.depth(pts[24],1,0)+'</text></svg>'+
+  minor(t('黄色の点が代表点。深さは推定で、たてに広げた図だよ。','Yellow marks the regional point. Estimated depths, vertically exaggerated.'))+'</figure>';
+}
 function coastCard(p){
+ if(p.id==='sea-sagami-trough')return troughProfile(p);
  if(!p.linkInfo)return '';
  const n=p.linkInfo;
  const meta=p.kind==='observe'?t('陸上局の地域','Shore stations'):p.kind==='pipe'?t('結ぶ地域','Regions linked'):t('陸揚げ地域','Landings');
  return '<div class="coastCard"><span>'+t('長さ','Length')+'</span><strong>'+t('約 ','≈ ')+n.length+'</strong><span>'+meta+'</span><strong>'+txt(n.coasts)+'</strong><span>'+t('使用開始','In service')+'</span><strong>'+p.year+t('年','')+'</strong></div>'+minor(t('公開ルートは概略です。地図には海域の目印だけを載せています。','Public routes are approximate. The map marks only a broad area.'));
+}
+function specimenViews(a,b=null){
+ const tools='<button type="button" data-viewpoint="side">'+t('横から','Side')+'</button><button type="button" data-viewpoint="top">'+t('上から','Top')+'</button><button type="button" data-viewpoint="front">'+t('正面','Front')+'</button>'+
+  '<button type="button" id="compareSamples" aria-pressed="'+!!b+'">'+(b?t('ひとつに もどす','One at a time'):t('くらべる','Compare'))+'</button>';
+ if(!b)return '<div id="specView">'+tools+'<output></output></div>';
+ return '<div id="samplePair">'+sub(t('魚の標本　体長を 100 にそろえて くらべよう','Fish specimens · Both body lengths set to 100'))+
+  '<div class="sampleColumns">'+[a,b].map(f=>'<b>'+nm(f)+'</b>').join('')+'</div>'+
+  '<div id="turntable" class="paired"><span>↔　'+t('ドラッグで回転','Drag to turn')+'</span></div>'+
+  '<div id="specView"><div class="sampleColumns">'+[a,b].map(f=>'<div><output aria-label="'+nm(f)+'"></output>'+minor(t('標本の体長 ','Sample length ')+Units.size(f.size))+'</div>').join('')+'</div>'+tools+'</div>'+
+  '<p>'+t('リストから魚をえらぶと、右の標本がかわるよ。','Pick another fish in the list to replace the specimen on the right.')+'</p>'+
+  minor(t('体長はおびれのつけねまで。ひれや色は推定です。','Length ends at the base of the tail. Fins and colours are estimates.'))+'</div>';
 }
 function entry(p){
  if(p.feature){
@@ -361,7 +393,7 @@ function entry(p){
  let title=p.sample?t('魚の標本　','Fish specimen · ')+txt(p.marks):f?(!S.lang&&p.cat?p.cat+'　':'')+(nm(p)===p.latin&&p.marks?txt(p.marks):p.latin):h?txt(p.region):p.sea!=null?txt(Atlas.seas[p.sea]):p.area==='lake'?t('湖・湾','Lake / bay'):t('川','River');
  return sub(title)+'<h3>'+nm(p)+'</h3>'+(p.sample?minor((nm(p)===p.latin?'':p.latin+' · ')+p.family+' · '+p.qty+t(' 点の標本',' specimens')):S.lang||nm(p)===alt(p)?'':minor(alt(p)))+
  (f?'<div id="turntable"><span>↔　'+t('ドラッグで回転','Drag to turn')+'</span></div>':'')+
- (p.sample?'<div id="specView"><button type="button" data-viewpoint="side">'+t('横から','Side')+'</button><button type="button" data-viewpoint="top">'+t('上から','Top')+'</button><button type="button" data-viewpoint="front">'+t('正面','Front')+'</button><output></output></div>':'')+
+ (p.sample?specimenViews(p):'')+
  band(f?(p.sample?t('標本の体長 ','Sample length '):t('大きさの目安 ','Approx. size '))+Units.size(p.size)+'　'+t('出会える深度 ','Game depth ')+Units.depthValue(p.min,1,0)+'–'+Units.depth(p.max,1,0)+'　'+nm(hab):
  h?WreckIndex.tag(p,S.lang)+'　'+storyYear(p)+'　'+t('水深 約 ','Depth ≈ ')+p.depth.toLocaleString('en-US')+' m　'+WreckIndex.length(p,S.lang)+'<br>'+WreckIndex.stance(p,S.lang):
  (p.fiction?t('伝説・空想の場所','Imaginary location'):Nav.coords(p))+'　'+(obs.kind==='grid'?t('推定水深 ','Est. bottom '):t('設定水深 ','Simulated '))+float(obs.bottom,1)+' m')+
@@ -432,11 +464,13 @@ function compareLife(host,a,choices,water){
 }
 function guide(sel=null,kind=null){
  listKind=kind||(sel?sel.feature?'features':sel.sample?'samples':sel.latin?'animals':sel.body?'notes':sel.story?'history':'places':'animals');
- let chosen=sel,hasEntries=false;
+ let chosen=sel,hasEntries=false,partner=null,savedFilters;
  const animals=listKind==='samples'?Fauna.specimens:Fauna.regular;
  const biology=listKind==='animals'||listKind==='samples';
  let hist=listKind==='history';
- open(hist?'history':'guide',hist?t('海の記憶','Remembrance'):t('海の図鑑','Field guide'),hist?'anchor':'book',
+ const groupTitle=listKind==='samples'?t('魚の標本','Fish specimens'):t('通常図鑑','Life guide');
+ const groupCount=biology?'<span class="catalogSize">'+groupTitle+'　'+animals.length.toLocaleString(S.lang?'en-US':'ja-JP')+t('項目',' entries')+'</span>':'';
+ open(hist?'history':'guide',hist?t('海の記憶','Remembrance'):t('海の図鑑','Field guide')+groupCount,hist?'anchor':'book',
  split(searchBox(hist?t('ふねの なまえを さがす','Find a ship'):t('なまえ・がくめい・うみをさがす','Search names and regions'))+'<div id="guideTabs" class="chips"></div>'+(biology?lifeFilters(animals):''))+'<section class="panel'+(hist?' memories':'')+'" id="detail"></section>',
  hist?'':btn('sky',t('星図','Stars'),'star')+btn('log','<span class="guideSeen">'+(listKind==='samples'?t('見た標本','Specimens seen'):t('見た生き物','Life seen'))+'</span>'+seenCount(animals)+' / '+animals.length,'check','pill',t('発見記録','Sightings')));
  function listing(){
@@ -451,16 +485,23 @@ function guide(sel=null,kind=null){
     if($('newOnly').checked)shown=shown.filter(p=>!S.seen[p.id]);
     $('lifeTotal').textContent=shown.length+t(' 件',' found');
    }
+   // Pin the first specimen while the child searches for a second one.
    hasEntries=shown.length>0;
-   if(!shown.includes(chosen))chosen=hist&&!$('find').value.trim()?null:shown[0];
+   if(!partner&&!shown.includes(chosen))chosen=hist&&!$('find').value.trim()?null:shown[0];
    $('guideTabs').innerHTML=[['animals',t('生き物','Life')],['samples',t('魚の標本','Fish specimens')],['wonders',t('海のふしぎ','Wonders')],['places',t('水域','Places')],['features',t('海の設備と自然','Sites & nature')],['notes',t('海のしくみ','Ocean life')],['history',t('海の記憶','History')]].map(([a,b])=>btn('kind:'+a,b,'',a===listKind?'on':'')).join('');
-   $('rows').innerHTML=shown.map(p=>row('entry:'+p.id,p.latin?'fish':p.story?'anchor':'wave',nm(p),p.story?'':p.marks?(p.sample?t('標本 · ','Specimen · '):'')+txt(p.marks)+' · '+nm(Nav.home(p)):alt(p),S.seen[p.id]||S.visits[p.id]?I('check'):'',p===chosen)).join('');
+   $('rows').innerHTML=shown.map(p=>row('entry:'+p.id,p.latin?'fish':p.story?'anchor':'wave',nm(p),p.story?'':p.marks?(p.sample?t('標本 · ','Specimen · '):'')+txt(p.marks)+' · '+nm(Nav.home(p)):alt(p),S.seen[p.id]||S.visits[p.id]?I('check'):'',p===(partner||chosen))).join('');
+   if(partner){
+    const pinned=$('rows').querySelector('[data-a="entry:'+chosen.id+'"]');
+    if(pinned)pinned.disabled=true;
+    if(!hasEntries)$('rows').innerHTML=minor(t('ほかの魚をさがしてね','Try searching for another fish.'));
+   }
    const tabs=$('guideTabs'),active=tabs.querySelector('.on');
    if(active&&tabs.scrollWidth>tabs.clientWidth)tabs.scrollLeft=active.getBoundingClientRect().left-tabs.getBoundingClientRect().left+tabs.scrollLeft-12;
-   renderEntry();
+   if(!partner||!$('samplePair'))renderEntry();
  }
  function renderEntry(){
-   $('detail').innerHTML=chosen?entry(chosen):hist&&hasEntries?'<div class="chooseMemory">'+I('anchor')+'<strong>'+t('見たい船をえらんでね','Choose a ship to visit')+'</strong></div>':minor(t('検索結果がありません','No results'));
+   const pose=$('specView')?.querySelector('[data-viewpoint][aria-pressed=true]')?.dataset.viewpoint;
+   $('detail').innerHTML=partner?specimenViews(chosen,partner):chosen?entry(chosen):hist&&hasEntries?'<div class="chooseMemory">'+I('anchor')+'<strong>'+t('見たい船をえらんでね','Choose a ship to visit')+'</strong></div>':minor(t('検索結果がありません','No results'));
    $('detail').scrollTop=0;
    if(chosen&&(listKind==='places'||listKind==='wonders')&&!['river','lake','myth'].includes(chosen.area)){
     const item=chosen,dest=$('detail');
@@ -468,7 +509,32 @@ function guide(sel=null,kind=null){
      if(item===chosen&&dest.isConnected)dest.innerHTML=entry(item);
     });
    }
-   if(chosen?.sample)$('specView').after($('detail').querySelector('.action'));
+   if(chosen?.sample){
+    if(!partner)$('specView').after($('detail').querySelector('.action'));
+    inspectCreature($('turntable'),chosen,partner,pose);
+    $('compareSamples').onclick=()=>{
+     const filters=[$('find'),$('lifeWater'),$('lifeGroup'),$('newOnly')];
+     if(partner){
+      partner=null;
+      filters.forEach((el,i)=>{el[el.type==='checkbox'?'checked':'value']=savedFilters[i]});
+     }
+     else{
+      savedFilters=filters.map(el=>el.type==='checkbox'?el.checked:el.value);
+      // Offer a recognisable contrast in the same water where possible.
+      const peers=animals.filter(f=>f!==chosen&&f.sites.some(id=>chosen.sites.includes(id)));
+      const pool=peers.length?peers:animals.filter(f=>f!==chosen);
+      const height=f=>f.measure[1]/f.measure[0];
+      const score=f=>(nm(f)!==f.latin?1:0)+Math.abs(height(f)-height(chosen));
+      partner=pool.reduce((a,b)=>score(a)>=score(b)?a:b);
+      $('find').value='';$('lifeWater').value='';$('lifeGroup').value='';$('newOnly').checked=false;
+     }
+     listing();
+     const selected=$('rows').querySelector('.selected');
+     requestAnimationFrame(()=>selected?.scrollIntoView({block:'nearest',inline:'center'}));
+     $('compareSamples').focus({preventScroll:true});
+    };
+    return;
+   }
    if(chosen?.latin){
     const host=$('turntable'),water=$('lifeWater').value;
     const choices=GuidePairs.peers(chosen,water);
@@ -479,9 +545,11 @@ function guide(sel=null,kind=null){
  $('find').oninput=listing;
  for(const el of document.querySelectorAll('#lifeFilters select,#lifeFilters input'))el.onchange=()=>{listing();$('rows').scrollTo(0,0)};
  $('rows').onclick=e=>{
-   const a=e.target.closest('button');if(!a)return;
+   const a=e.target.closest('button');if(!a||a.disabled)return;
    $('rows').querySelector('.selected')?.classList.remove('selected');
-   chosen=by(a.dataset.a.slice(6));a.classList.add('selected');renderEntry();
+   const item=by(a.dataset.a.slice(6));
+   if(partner)partner=item;else chosen=item;
+   a.classList.add('selected');renderEntry();
  };
  listing();$('rows').querySelector('.selected')?.scrollIntoView({block:'nearest'});
 }

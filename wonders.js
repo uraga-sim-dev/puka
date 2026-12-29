@@ -6,7 +6,7 @@ const T=THREE,V=(...a)=>new T.Vector3(...a),{sin,cos,pow,sqrt,abs,min,max,PI}=Ma
 function make(key,site,U){
  const root=new T.Group();root.name='Study · '+key;
  const ticks=[],color=new T.Color(),o=new T.Object3D();
- const anchored=key==='channel'||key==='kerama';
+ const anchored=key==='channel'||key==='kerama'||key==='trough';
  let anchor=null;
  const notes=root.userData.notes=[];
  const note=(x,y,z,ja,en,detail,desc)=>notes.push({point:V(x,y,z),title:[ja,en],body:[detail,desc]});
@@ -779,6 +779,19 @@ function make(key,site,U){
   case 'smokers':hydro();break;
   case 'volcano':volcano();break;
   case 'hadal':trench();break;
+  case 'trough':{
+   // Keep the grid relief intact. Only scattered stones and suspended particles are illustrative.
+   const slate=[0x526882,0x8ba1ac,0x697884,0xb7b3ac,0x646475];
+   for(let i=0;i<52;i++){
+    const x=pick([-1,1])*(2.2+R()*9),z=-R()*19;
+    const r=.18+pow(R(),3)*1.12;
+    anchor=[x,z];stone(pick(slate),x,-.04,z,r,r*(.21+R()*.34),r*.77,j(.23),j(PI));
+   }
+   anchor=null;gravel(410,0,-8,9,11,slate);
+   cloud(510,[0xb0daff,0xd1f5fc],0,1,-9,11,9,12,.039,-.032);
+   note(3.4,.6,-7,'トラフの底','Trough floor',site.descJa,site.descEn);
+   break;
+  }
   case 'cave':case 'bermuda':case 'hole':case 'reef':reef();break;
   case 'palace':palace();break;
   case 'seep':case 'brine':pools();break;

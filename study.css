@@ -13,4 +13,35 @@
 .shipScale{display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;border-left:3px solid #80f3d8;background:#28647138;padding:11px 16px;margin-top:15px;border-radius:0 14px 14px 0}
 .shipScale svg{grid-row:1/3;width:26px;color:#80f3d8}.shipScale small{opacity:.83;line-height:1.65}
 @media(max-width:760px){#place small{white-space:normal;font-size:10px;line-height:1.25}.studyPin{font-size:11px}#studyPins{z-index:0}}
+#specView #compareSamples{margin-left:auto;color:#072d42;background:#ffdc81;font-weight:700;border-color:#ffe3a2}
+#samplePair .sampleColumns{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow-wrap:anywhere;text-align:center;font-size:clamp(14px,1.5vw,19px);gap:8px;line-height:1.55}
+#samplePair .sub{text-align:center;line-height:1.9;margin-bottom:12px}
+#samplePair #specView .sampleColumns{margin:3px 0 10px}
+#samplePair #specView .sampleColumns output{font-size:clamp(14px,1.25vw,17px);line-height:2}
+#detail #samplePair #turntable.paired{height:clamp(132px,25vh,230px)}
+#samplePair #specView{gap:6px;justify-content:center}
+#samplePair #specView button{min-height:40px}
+#samplePair p{color:#fdde92}
+@media(max-width:760px){
+ #detail #samplePair #turntable.paired{height:clamp(110px,17vh,160px)}
+ #detail #specView button{padding:5px 9px;min-height:39px}
+ #samplePair #specView .sampleColumns{margin-bottom:3px}
+}
+@media(max-width:370px), (max-height:490px){
+ #detail #samplePair .sub{font-size:13px;margin-bottom:4px;letter-spacing:0}
+ #detail #samplePair #turntable.paired{height:105px;margin-top:5px}
+ #detail #samplePair #specView .sampleColumns{margin:0}
+ #detail #samplePair #specView button{font-size:13px;padding:4px 7px}
+ #detail #samplePair #specView small{line-height:1.6}
+}
+@media(max-width:610px) and (pointer:fine){
+ #dialog:has(#specView) header {padding:8px;gap:5px}
+ #dialog:has(#specView) header h2{white-space:nowrap}
+ #dialog:has(#specView) header :is(h2 svg,.guideSeen){display:none}
+ #dialog:has(#specView) header>button:not(.circle){padding:4px;font-size:12px}
+ #dialog:has(#specView) .side{height:auto;max-height:42dvh}
+ #dialog:has(#specView) #guideTabs{flex-wrap:nowrap;overflow:auto;flex-shrink:0}
+ #dialog:has(#specView) #guideTabs button{white-space:nowrap;flex-shrink:0}
+ #dialog:has(#specView) #rows{flex:0 0 54px}
+}
 

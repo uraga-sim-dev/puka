@@ -24,6 +24,7 @@
 /tests/*
 !/tests/marine.cjs
 !/tests/atlas.cjs
+!/tests/graphics.cjs
 !/tools/
 /tools/*
 !/tools/wreck-export.cjs

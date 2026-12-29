@@ -89,7 +89,10 @@ kbd{display:inline-block;border:1px solid #e1faff80;background:#02243c7d;border-
 #toast.show{opacity:1;transform:translate(-50%,6px)}
 #shutter{position:absolute;bottom:var(--pad);left:50%;transform:translateX(-50%);display:flex;gap:14px;align-items:center}
 #shutter .shot{background:white;color:var(--ink);box-shadow:0 0 0 3px #065073,0 0 0 5px white;width:64px;height:64px;font-size:23px}
-#error{position:fixed;inset:10px 10px auto;background:#572837;padding:16px;z-index:9}
+#error{position:fixed;inset:0;margin:auto;width:min(92vw,490px);height:max-content;max-height:94dvh;overflow:auto;background:#073858;border:1px solid #84e6e0;border-radius:24px;padding:clamp(14px,4vw,29px);z-index:9999;box-shadow:0 15px 80px #001c38aa;line-height:1.6}
+#error strong{color:#9fffe5;font-size:1.25em}
+#error p{margin:.85em 0}#error p+p{font-size:.9em;color:#cbe9fa}
+#error button{background:#ffda6e;color:#073050;padding:.75em 1.3em;border-radius:2em}
 dialog{padding:0;width:min(1050px,93vw);height:min(760px,88vh);background:linear-gradient(147deg,#103b59,#06243e 68%);color:#f6feff;overflow:hidden;border:1px solid #bbecff50;border-radius:28px;box-shadow:0 30px 90px #00172d80}
 dialog[open]{display:flex;flex-direction:column}
 dialog::backdrop{background:#011b3099;backdrop-filter:blur(9px)}

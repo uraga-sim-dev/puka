@@ -43,7 +43,7 @@ function tools(){
 }
 function intro(){
  let logo=t('<div>プカ<span>と</span></div><b>7</b>つ<span>の</span>海','Puka<div><span>and the</span> <b>7</b> Seas</div>');
- $('intro').innerHTML='<div class="brand"><div class="eyebrow">'+t('PUKA　·　アルファ版 0.3.0','PUKA　·　ALPHA 0.3.0')+'</div><h1 class="logo '+(S.lang?'en':'')+'">'+logo+'<svg class="logoWave" viewBox="0 0 290 40" fill="none" aria-hidden="true"><path d="M3 26Q40 8 86 21T173 19T258 18" stroke="#79fbe7" stroke-width="9" stroke-linecap="round"/><circle cx="274" cy="15" r="5" fill="#fff"/><circle cx="289" cy="4" r="3" fill="#a8ffee"/></svg></h1><div class="start">'+
+ $('intro').innerHTML='<div class="brand"><div class="eyebrow">'+t('PUKA　·　アルファ版 0.3.1','PUKA　·　ALPHA 0.3.1')+(PukaGraphics.mode==='2d'?t('　·　かるいひょうじ','　·　LITE'):'')+'</div><h1 class="logo '+(S.lang?'en':'')+'">'+logo+'<svg class="logoWave" viewBox="0 0 290 40" fill="none" aria-hidden="true"><path d="M3 26Q40 8 86 21T173 19T258 18" stroke="#79fbe7" stroke-width="9" stroke-linecap="round"/><circle cx="274" cy="15" r="5" fill="#fff"/><circle cx="289" cy="4" r="3" fill="#a8ffee"/></svg></h1><div class="start">'+
  btn('start',(S.resumePosition!==false&&S.pos?t('つづきから','Continue'):t('泳ぎはじめる','Start swimming'))+I('next'),'play','primary')+
  btn('map',t('地球儀から選ぶ','Choose on globe')+I('next'),'globe','secondary')+
  btn('traffic',t('船とブイ','Ships & buoys')+I('next'),'anchor','secondary')+
@@ -52,21 +52,23 @@ function intro(){
  btn('origin',t('プカのお話','Puka’s story'),'book')+'</div></div>';
  $('intro').querySelector('[data-a=aisChoice]').setAttribute('aria-pressed',String(!!S.departAIS));
 }
-// The swim view has no permanent toolbar. Open the existing controls on demand.
-let controlsTimer;
-function controls(show){
- clearTimeout(controlsTimer);
- const on=show&&G.playing&&!G.photo&&!G.panel;
- if($('controls'))$('controls').hidden=!on;
- $('tools').hidden=G.photo||(G.playing&&!on);
- if(on)controlsTimer=setTimeout(()=>controls(false),6000);
+// The player controls visibility. Swimming, changing speed and time never hide the HUD.
+let hudShown=true;
+function controls(show=hudShown){
+ hudShown=show;
+ $('hud').classList.toggle('quiet',!show);
+ $('tools').hidden=G.photo||(G.playing&&!show);
+ if(!$('controls'))return;
+ $('controls').hidden=!show;
+ $('hudToggle').textContent=show?t('かくす','Hide'):t('だす','Show');
+ $('hudToggle').setAttribute('aria-expanded',String(show));
 }
 function hud(){
  const item=(id,ic,text,k)=>btn(id,text+'<sup>'+k+'</sup>',ic,'',text+' ['+k+']');
  $('hud').innerHTML='<div id="swimReadout">'+
  '<button id="place" data-a="location" title="'+t('この場所について','About this place')+'"></button>'+
  '<div id="depth"><span class="meter">'+t('深さ','Depth')+'</span><strong id="number"></strong><span class="unit">'+(Units.us?'ft':'m')+'</span></div>'+
- '<button id="swimStats" data-a="speedMenu" title="'+t('速さをえらぶ（1～6）','Choose speed (1–6)')+'"><span class="meter">'+t('速さ','Speed')+'</span><span id="gear" data-plain></span><output id="velocity"></output></button></div>'+
+ '<button id="swimStats" data-a="speedMenu" title="'+t('速さをえらぶ（1～6）','Choose speed (1–6)')+'"><span class="meter">'+t('速さ','Speed')+'</span><span id="gear" data-plain></span><output id="velocity" data-plain></output></button></div>'+
  '<div id="studyPins" hidden></div><div id="sighting" hidden><button id="label" data-a="read"></button>'+circle('photo','camera',t('写真を撮る','Take a photo'))+'</div>'+
  '<div id="controls" hidden><canvas id="compass"></canvas><div id="localInfo"><button id="chart" data-a="survey" class="glass"></button><button class="pill" id="goal" data-a="target"></button><div id="historyRead"></div></div>'+
  '<div id="swimMenu"><div id="motionKeys"><div class="glass" id="speed" role="group" aria-label="'+t('泳ぐ速さ','Swim speed')+'">'+G.speeds.map((m,i)=>{
@@ -75,9 +77,9 @@ function hud(){
  }).join('')+'</div>'+
  '<button data-a="dive" id="diveKey" aria-keyshortcuts="V"></button><button data-a="reverseDive" id="reverseDive" hidden></button></div>'+
  '<div class="glass" id="nav">'+item('map','globe',t('地球儀','Globe'),'M')+item('guide','book',t('図鑑','Guide'),'B')+item('photo','camera',t('写真','Photo'),'P')+item('log','records',t('記録','Log'),'J')+item('history','anchor',t('海の記憶','History'),'H')+'</div></div></div>';
- if(matchMedia('(pointer:coarse)').matches){
-  $('hud').insertAdjacentHTML('beforeend',btn('speedMenu',t('メニュー','Menu'),'menu','pill touchMenu'));
- }
+ $('hud').insertAdjacentHTML('beforeend','<button id="hudToggle" class="pill" data-a="toggleHud" aria-controls="controls swimReadout diveMap"></button>');
+ $('controls').append($('speed'));
+ if(matchMedia('(pointer:coarse)').matches)$('controls').insertAdjacentHTML('beforeend','<div class="swimHints"><span>'+t('↕ うごく','↕ Move')+'</span><span>'+t('↔ むきをかえる','↔ Look')+'</span></div>');
  lastCompass=-9999;focus=null;
  $('shutter').innerHTML='<div id="photoLens" role="group" aria-label="'+t('写真の倍率','Photo zoom')+'">'+[1,2,4,8,12].map(z=>'<button data-a="lens:'+z+'" aria-pressed="'+(z===G.photoZoom)+'">'+z+'×</button>').join('')+'</div>'+btn('cancelPhoto',t('戻る','Back'),'back')+btn('shoot','','camera','circle shot',t('撮る','Capture'))+btn('album',t('アルバム','Album'),'photo');
 }
@@ -85,7 +87,7 @@ function refresh(){
  Language.apply(S.lang);$('water').setAttribute('aria-label',t('プカと7つの海','Puka and the Seven Seas'));document.body.classList.toggle('active',G.playing);$('intro').hidden=G.playing;
  $('hud').hidden=!G.playing||G.photo;$('tools').hidden=G.photo;$('shutter').hidden=!G.photo;
  document.body.classList.toggle('photo',G.photo);
- if(!G.playing)intro();else hud();tools();controls(false);G.save();
+ if(!G.playing)intro();else hud();tools();controls();G.save();
 }
 function compass(){
  let heading=((G.loc.heading+(G.site?.frameNorth||0))/Nav.rad%360+360)%360,c=$('compass');
@@ -121,7 +123,7 @@ function placeInfo(p,q){
 }
 function studyPins(){
  const target=$('studyPins'),study=G.study,notes=study?.userData.notes;
- target.hidden=!!focus||!study?.visible||!notes?.length||!S.labels||!$('controls').hidden;
+ target.hidden=!!focus||!study?.visible||!notes?.length||!S.labels;
  if(target.hidden)return;
  // A projected location alone says nothing about depth. Test in metres before projecting.
  let nearest=null,range=6;
@@ -154,7 +156,7 @@ function updateControls(p,q,history){
  if(!$('reverseDive').hidden)setHTML($('reverseDive'),ascent?'↓ '+t('海底へ','Dive'):'↑ '+t('水面へ','Surface'));
  $('chart').hidden=G.info.kind!=='grid'&&!history;
  setHTML($('chart'),I('layers')+t('海底地形図','Bathymetry'));
- $('speed').hidden=!!history;
+ $('speed').hidden=false;
  [...$('speed').children].forEach((b,i)=>{b.disabled=!!history&&i!==0;b.classList.toggle('on',G.level===i);b.setAttribute('aria-pressed',String(G.level===i));});
  const dest=G.approaching||Nav.byId(S.goal);
  $('goal').hidden=!!G.nearShip||!!history||!dest||(!G.approaching&&(S.goalOff??(p?.feature||G.study&&!['channel','kerama'].includes(p?.wonder))));
@@ -175,15 +177,14 @@ function frame(){
  setHTML($('place'),I(history||e?'anchor':'pin')+'<strong>'+title+'</strong>');
  const out=(id,s)=>{if($(id)._prev!==s){$(id)._prev=s;$(id).textContent=s}};
  out('number',Units.depthValue(q.depth,1));
- $('gear').hidden=!!history||!!G.diving;
- out('gear',String(G.level+1));
- out('velocity',Units.speed(G.mps));
+ out('gear',(G.level+1)+'/6');
+ out('velocity',float(G.mps,1)+' m/s'+(S.speedHourly?' · '+Units.speed(G.mps):''));
  $('frame').style.opacity=G.fast&&!S.comfort?S.vignette/100:0;
  if(!$('controls').hidden)updateControls(p,q,history);
  // Keep just one nearby name. A narrow hysteresis band avoids flicker on the edge.
  const tag=$('sighting');
  let next=null;
- if(S.labels&&!history&&$('controls').hidden){
+ if(S.labels&&!history){
   for(const o of G.animals){
    if(!o.visible||o.range>(o===focus?6:5.5)||o.screen.y<Math.max(145,innerHeight*.19)||o.screen.y>innerHeight*.9||o.screen.x<innerWidth*.05||o.screen.x>innerWidth*.95)continue;
    if(!next||o.range<next.range)next=o;
@@ -206,7 +207,7 @@ function closePanel(){
  planet?.destroy();planet=null;G.panel='';D.close();G.stop();sound();
 }
 function open(id,title,ic,html,extra=''){
- controls(false);planet?.destroy();planet=null;G.stop();G.panel=id;
+ resetPointers();planet?.destroy();planet=null;G.stop();G.panel=id;
  D.innerHTML='<header><h2 id="panelName">'+I(ic)+title+'</h2>'+extra+circle('close','close',t('閉じる','Close'))+'</header><div class="main">'+html+'</div>';
  if(!D.open)D.showModal();
 }
@@ -655,15 +656,17 @@ function origin(){
 }
 function help(){
  const rows=[
- ...(matchMedia('(pointer:coarse)').matches?[[t('タッチ','Touch'),t('ゆびをすべらせて、まわりを見よう。おしたままにすると泳ぎます。ゆびをはなすと止まります。','Swipe to look around. Hold to swim and steer, then lift your finger to stop.')]]:[]),
- [t('メニュー','Menu'),t('海をタップするか、マウスを画面の下端に寄せて開きます。もう一度タップするか、泳ぐと閉じます。','Tap the water or move the pointer to the bottom edge. Tap again or swim to hide the controls.')],
- ['W A S D',t('前後左右に泳ぐ。キーを離すと止まります。','Swim in four directions. Release to stop.')],
+ [t('タッチ','Touch'),t('左がわで、ゆびを上にすべらせると前へ、下にすべらせると後ろへ。右がわで、むきをかえよう。両手でいっしょにできるよ。','Slide up or down on the left to move. Drag on the right to look around. You can use both hands at once.')],
+ [t('ボタン','Buttons'),t('「かくす」で海を広く見よう。「だす」でボタンがもどるよ。','Hide gives you a clear view. Show brings the buttons back.')],
+ ['W / S',t('前に泳ぐ / 後ろに泳ぐ。キーを離すと止まります。','Swim forward / backward. Release to stop.')],
+ ['A / D',t('左にまわる / 右にまわる。Wをおしながら、Aで左に、Dで右に曲がれます。','Turn left / right. Hold W and press A or D to steer while swimming.')],
+ ['Z / X',t('向きはそのままで、左 / 右に動きます。','Move left / right without turning.')],
  [t('ドラッグ / ← →','Drag / ← →'),t('上下左右を見回す。マウスの右ボタンを押している間は前進。','Drag to look around. Hold the right mouse button to swim forward.')],
  ['Space / C',t('上がる / 潜る。マウスのホイールでも上下できます。','Rise / dive. You can also use the mouse wheel.')],
  ['V',t('海底へ自動で潜る。底の近くでは水面へ。途中で止めるにはもう一度押します。','Dive toward the bottom or return to the surface from near the seabed. Press again to stop.')],
  ['G',t('岩やサンゴを隠して海底の形を観察。','Toggle seabed scenery.')],
  ['T',t('海底地形図で現在地の旧版と新版の格子を比較。','Compare seabed grids at the current location.')],
- ['1 – 6',t('左上の速さをタップするか、数字キーで速さをえらべます。1は近くの観察に、6は遠くの海への移動に。','Tap the speed display or press a number key. Use 1 to look around and 6 to cross the ocean.')],
+ ['1 – 6',t('左のボタンか、すうじのキーで速さをえらぼう。1はゆっくり。6はいちばんはやいよ。','Pick a speed on the left or use the number keys. 1 is slowest and 6 is fastest.')],
  [t('ミニマップ','Mini-map'),t('プカのいる場所と泳いだ道がわかります。「拡大」で近くを、「縮小」で広い海を見てみよう。','Follow your position and trail. Zoom in for nearby landmarks and out for the wider sea.')],
  ['M',t('遠くの海へは地図の印を選んで「すぐ行く」。地球一周は約<span data-plain>40,075 km（24,902 mi）</span>。','Use map markers to warp over long distances. Earth measures about <span data-plain>40,075 km (24,902 mi)</span> around the equator.')],
  ['Shift / F',t('1でShiftを押すと、押している間だけ2に。Fで6、もう一度押すと1に戻ります。','Hold Shift at level 1 to cruise at level 2. F switches to 6, then back to 1.')],
@@ -699,8 +702,8 @@ function doAction(a){
  case 'restNow':restNow();break;
  case 'credits':credits();break;
  case 'units':if(!['metric','us'].includes(key))break;S.units=key;refresh();if(G.panel)settings('view');break;
- case 'dive':controls(false);G.dive(returningToSurface());break;
- case 'reverseDive':controls(false);G.dive(!returningToSurface());break;
+ case 'dive':G.dive(returningToSurface());break;
+ case 'reverseDive':G.dive(!returningToSurface());break;
  case 'language':window.speechSynthesis?.cancel();S.lang=1-S.lang;refresh();if(G.panel)settings();break;
  case 'toggle':S[key]=!S[key];if(key==='rest')resetRest();refresh();settings();unlock();sound();break;
  case 'quality':S.quality=S.quality===1?.72:1;G.resize();G.save();settings();break;
@@ -774,10 +777,11 @@ function doAction(a){
   speech.onerror=()=>say(t('この端末では読み上げられません','Voice unavailable'));window.speechSynthesis.speak(speech);
   break;
  }
- case 'speedMenu':controls($('controls').hidden);updateControls(G.site,G.loc,G.site?.story);break;
+ case 'toggleHud':controls(!hudShown);break;
+ case 'speedMenu':controls(true);updateControls(G.site,G.loc,G.site?.story);$('speed').querySelector('.on')?.focus();break;
  case 'speed0':case 'speed1':case 'speed2':case 'speed3':case 'speed4':case 'speed5':
    if(G.diving)G.stop();
-   G.speed=G.site?.story?0:+op.at(-1);controls(false);break;
+   G.speed=G.site?.story?0:+op.at(-1);break;
  }
 }
 document.addEventListener('click',e=>{let b=e.target.closest('button[data-a]');if(b&&!b.disabled)doAction(b.dataset.a);});
@@ -795,12 +799,11 @@ window.addEventListener('keydown',e=>{
  if(e.target.tagName==='BUTTON'&&k==='Enter'&&e.target.matches(':focus-visible')&&!G.photo)return;
  if(!G.playing){
   if(k==='KeyM'||k==='KeyH'||k==='KeyB'){doAction(k==='KeyM'?'map':k==='KeyB'?'guide':'history');return;}
-  if(!['KeyW','KeyA','KeyS','KeyD','Space','Enter'].includes(k))return;
+  if(!['KeyW','KeyA','KeyS','KeyD','KeyZ','KeyX','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space','Enter'].includes(k))return;
   G.play();if(k==='Enter'){e.preventDefault();return;}
  }
  if(['Space','Tab','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Enter'].includes(k))e.preventDefault();
  if(e.repeat)return;
- if(['KeyW','KeyA','KeyS','KeyD','Space','KeyC','KeyR','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Escape'].includes(k))controls(false);
  if(k==='Escape'){if(G.photo)photo();else{G.stop();G.speed=0}return;}
  if(k==='KeyG'){S.reliefOnly=!S.reliefOnly;G.save();say(S.reliefOnly?t('地形を観察　模型と岩を非表示','Seabed relief · props hidden'):t('模型と岩を表示','Scenery visible'));return;}
  if(k==='KeyP'){photo();return;}
@@ -809,7 +812,7 @@ window.addEventListener('keydown',e=>{
  if(!G.photo&&/^(Digit|Numpad)[1-6]$/.test(k)){doAction('speed'+(+k.at(-1)-1));return;}
  if(k==='KeyF'&&!G.site?.story){doAction(G.speed===5?'speed0':'speed5');return;}
  if(k==='KeyR'){if(G.approaching){G.stop();G.speed=0;return}G.auto=!G.auto;}
- if(k==='KeyS')G.auto=false;
+ if(k==='KeyS'||k==='ArrowDown')G.auto=false;
  if(k==='Tab'&&!G.photo){controls(true);updateControls(G.site,G.loc,G.site?.story);S.goalOff=!$('goal').hidden;G.save();return;}
  let a=({KeyT:'survey',KeyM:'map',KeyH:'history',KeyB:'guide',KeyJ:'log',KeyE:'read'})[k];
  if(a&&!G.photo){doAction(a);return;}
@@ -820,53 +823,51 @@ function release(code){
  if(G.manualLock&&(code==='KeyW'||code==='ArrowUp'))G.stop();
 }
 window.addEventListener('keyup',e=>release(e.code));
-let mouse=null,hold,wheel;
+let mouse=null,moveTouch=null,wheel;
 const water=$('water');
 water.oncontextmenu=e=>e.preventDefault();
 water.onpointerdown=e=>{
- if(!G.playing||G.panel||!e.isPrimary)return;
+ if(!G.playing||G.panel)return;
+ const move=e.pointerType==='touch'&&e.clientX<innerWidth/2&&!G.photo;
+ if(move?moveTouch:mouse)return;
  water.setPointerCapture(e.pointerId);
- const touch=e.pointerType==='touch';
- mouse={id:e.pointerId,x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,swim:false,drag:false,touch};
- // A short touch opens the controls without nudging the swimmer forward.
- if(!G.photo&&touch)hold=setTimeout(()=>swimPointer(),190);
- if(e.button===2)swimPointer();
+ if(move){moveTouch={id:e.pointerId,y:e.clientY,key:null};return}
+ mouse={id:e.pointerId,x:e.clientX,y:e.clientY,swim:e.button===2};
+ if(mouse.swim)G.keys.add('KeyW');
 };
-function swimPointer(){
- if(!mouse||mouse.swim||G.panel)return;
- controls(false);mouse.swim=true;G.keys.add('KeyW');
+function resetPointers(){
+ if(moveTouch?.key)release(moveTouch.key);
+ if(mouse?.swim)release('KeyW');
+ moveTouch=mouse=null;
 }
+window.addEventListener('blur',resetPointers);
 water.onpointermove=e=>{
  if(!G.playing||G.panel)return;
- if(!mouse){
-  if(!G.photo&&e.pointerType==='mouse'&&e.clientY>innerHeight-28)controls(true);
+ if(e.pointerId===moveTouch?.id){
+  const dy=e.clientY-moveTouch.y,key=dy< -10?'KeyW':dy>10?'KeyS':null;
+  if(moveTouch.key&&key!==moveTouch.key)release(moveTouch.key);
+  moveTouch.key=key;
+  if(key){G.auto=false;G.keys.add(key)}
   return;
  }
- if(e.pointerId!==mouse.id)return;
- if(!mouse.drag){
-  if(Math.hypot(e.clientX-mouse.startX,e.clientY-mouse.startY)<5)return;
-  mouse.drag=true;controls(false);
-  // A swipe only turns. Once the hold has started, dragging steers the swim.
-  if(mouse.touch)clearTimeout(hold);
- }
+ if(e.pointerId!==mouse?.id)return;
  const zoom=G.photo?G.photoZoom:1;
  G.loc.heading+=(e.clientX-mouse.x)*S.sensitivity*.004/zoom;
  G.loc.tilt=Nav.clamp(G.loc.tilt-(e.clientY-mouse.y)*S.sensitivity*.003/zoom,-.51,.47);
  mouse.x=e.clientX;mouse.y=e.clientY;
 };
 water.onpointerup=water.onlostpointercapture=water.onpointercancel=e=>{
+ if(e.pointerId===moveTouch?.id){
+  if(moveTouch.key)release(moveTouch.key);
+  moveTouch=null;return;
+ }
  if(!mouse||e.pointerId!==mouse.id)return;
- clearTimeout(hold);
  if(mouse.swim)release('KeyW');
- else if(!mouse.drag&&e.type==='pointerup'&&e.button===0&&!G.photo&&!G.panel)controls($('controls').hidden);
  mouse=null;
 };
-for(const event of ['pointermove','pointerdown','focusin'])document.addEventListener(event,e=>{
- if(G.playing&&!G.panel&&!G.photo&&e.target.closest('#controls,#tools'))controls(true);
-});
 water.onwheel=e=>{
  if(!G.playing||G.panel||!e.deltaY||e.ctrlKey)return;
- e.preventDefault();controls(false);
+ e.preventDefault();
  G.vertical=-Math.sign(e.deltaY);
  clearTimeout(wheel);wheel=setTimeout(()=>G.vertical=0,160);
 };

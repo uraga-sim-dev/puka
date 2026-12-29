@@ -5,11 +5,11 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' data: blob: file:; font-src 'self' file:; connect-src https://ais.openwaters.io; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:,">
-<title>プカと7つの海 | Puka and the Seven Seas · Alpha 0.3.0</title>
+<title>プカと7つの海 | Puka and the Seven Seas · Alpha 0.3.1</title>
 <meta name="application-name" content="プカと7つの海">
-<meta name="puka-version" content="0.3.0-alpha.1">
+<meta name="puka-version" content="0.3.1-alpha.1">
 <meta name="theme-color" content="#063853">
-<link rel="stylesheet" href="./style.css?v=030a1">
+<link rel="stylesheet" href="./style.css?v=031a1">
 <link rel="stylesheet" href="./survey.css?v=030a1">
 <link rel="stylesheet" href="./family.css?v=030a1">
 <link rel="stylesheet" href="./star-chart.css?v=030a1">
@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="./reading.css?v=030a1">
 <link rel="stylesheet" href="./first-dive.css?v=030a1">
 <link rel="stylesheet" href="./dive-map.css?v=030a1">
-<link rel="stylesheet" href="./mobile.css?v=030a1">
+<link rel="stylesheet" href="./mobile.css?v=031a1">
 </head>
 <body>
 <canvas id="water" aria-label="プカと7つの海"></canvas>
@@ -49,11 +49,20 @@
 <noscript><style>.ocean-loading{display:none}</style>JavaScript をオンにして開いてください。 Enable JavaScript to play.</noscript>
 <script>
 window.addEventListener('error',function(e){
-if(e.target?.dataset?.tile)return;
-if(!document.getElementById('error')){
-const msg=document.createElement('section');msg.id='error';
-msg.textContent=(document.documentElement.lang==='en'?'Check the game files and WebGL settings. ':'起動に必要なファイルと WebGL の設定を確認してください。 ')+(e.message||e.target?.src||'');document.body.append(msg);
-}},true);
+ if(e.target?.dataset?.tile||document.getElementById('error'))return;
+ if(e.target!==window&&e.target?.tagName!=='SCRIPT')return;
+ const en=document.documentElement.lang==='en'||(!window.Game&&navigator.language.startsWith('en'));
+ const box=document.createElement('section');box.id='error';box.setAttribute('role','alert');
+ const title=document.createElement('strong'),help=document.createElement('p'),adult=document.createElement('p');
+ const retry=document.createElement('button');
+ title.textContent=en?'Puka needs a little help.':'うみを うまく うつせなかったよ';
+ help.textContent=en?'Close the browser and open it again. If it still won’t start, ask a grown-up.':'ブラウザを いちど とじて、もういちど ひらいてね。だめなときは おとなのひとに きいてね。';
+ adult.textContent=en?'For adults · Restart the browser and check hardware (graphics) acceleration in its settings. You can also try another browser.':'保護者の方へ　ブラウザを再起動し、設定でハードウェア アクセラレーション（グラフィック アクセラレーション）を確認してください。別のブラウザでも試せます。';
+ retry.textContent=en?'Try light mode':'かるい ひょうじで ひらく';
+ retry.onclick=()=>{const next=new URL(location.href);next.searchParams.set('lite','1');if(next.href===location.href)location.reload();else location.replace(next.href)};
+ box.append(title,help,adult,retry);document.querySelector('.ocean-loading')?.remove();
+ document.body.append(box);
+},true);
 </script>
 <script src="vendor/three.min.js"></script>
 <script src="data/geo.js"></script>
@@ -124,15 +133,16 @@ msg.textContent=(document.documentElement.lang==='en'?'Check the game files and 
 <script src="heritage.js?v=030a1"></script>
 <script src="exhibits.js?v=030a1"></script>
 <script src="dive-map.js?v=030a1"></script>
-<script src="game.js?v=030a1"></script>
+<script src="graphics.js?v=031a1"></script>
+<script src="game.js?v=031a1"></script>
 <script src="globe.js?v=030a1"></script>
 <script src="audio.js?v=030a1"></script>
-<script src="specimen.js?v=030a1"></script>
+<script src="specimen.js?v=031a1"></script>
 <script src="family.js?v=030a1"></script>
 <script src="beacons.js?v=030a1"></script>
 <script src="warp.js?v=030a1"></script>
 <script src="language.js?v=030a1"></script>
 <script src="data/readings.js?v=030a1"></script>
 <script src="reading.js?v=030a1"></script>
-<script src="ui.js?v=030a1"></script>
+<script src="ui.js?v=031a1"></script>
 </body></html>

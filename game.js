@@ -11,7 +11,7 @@ const state=Object.assign({lang:0,units:'metric',furigana:true,pos:null,seen:{},
 if(!state.closeChase&&state.distance===5.5)state.distance=2.6;
 state.closeChase=true;
 const save=()=>{try{localStorage.setItem(storeName,JSON.stringify(state));return true;}catch{return false;}};
-const renderer=new T.WebGLRenderer({canvas:$('water'),antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
+const renderer=PukaGraphics.create($('water'));
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.055,5200),ocean=Ocean.ocean(scene),robot=Models.puka(),gem=Models.memory();
 robot.name='Puka';
 // Player-relative frame. The origin is the float, +X east, -Z north, +Y up.
@@ -282,7 +282,7 @@ function finish(p){
 function advance(dt){
  run.mps=0;
  if(run.diving){
-  if(run.vertical||['Space','KeyC','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown'].some(k=>keys.has(k))){
+  if(run.vertical||['Space','KeyC','KeyW','KeyA','KeyS','KeyD','KeyZ','KeyX','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(k=>keys.has(k))){
    run.diving=false;diveRate=0;
   }else{
    // Ease in and brake before the observation depth, tracking the loaded bottom.
@@ -300,12 +300,13 @@ function advance(dt){
  }
  const previousDepth=loc.depth;let swimMetres=0;
  const k=key=>+keys.has(key);
- if(run.approaching&&(['KeyW','KeyS','KeyA','KeyD','Space','KeyC','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(c=>keys.has(c))||run.bearing||run.vertical||!run.auto)){
+ if(run.approaching&&(['KeyW','KeyS','KeyA','KeyD','KeyZ','KeyX','Space','KeyC','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(c=>keys.has(c))||run.bearing||run.vertical||!run.auto)){
   run.via=null;run.approaching=null;run.manualLock=false;run.auto=false;
  }
- let forward=C(k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown')+(run.auto?1:0),-1,1),right=k('KeyD')-k('KeyA');
+ let forward=C(k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown')+(run.auto?1:0),-1,1),right=k('KeyX')-k('KeyZ');
  let up=C(k('Space')-k('KeyC')+run.vertical,-1,1);
- loc.heading+=(k('ArrowRight')-k('ArrowLeft')+run.bearing)*dt*1.18*state.sensitivity/(run.photo?run.photoZoom:1);
+ const steer=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
+ loc.heading+=C(steer+run.bearing,-1,1)*dt*1.18*state.sensitivity/(run.photo?run.photoZoom:1);
  let level=run.level,hist=!!site?.story;
  run.move=!!(forward||right||up);
  if(run.move)run.pausedDive=false;
@@ -369,7 +370,8 @@ function advance(dt){
    if(!local.fallback)lastSafe={lat:loc.lat,lon:loc.lon};
    loc.lat=q.lat;loc.lon=q.lon;loc.heading+=turn;loc.x+=dx;loc.z+=dz;depthInfo=w;
    if(!hist){loc.depth=depth;run.mps=dt?swum/dt:0;}
-   swimMetres=travel;swimYaw=angle+turn;lastMove+=travel;
+   // Backing up or moving sideways must not spin the chase camera.
+   swimMetres=travel;swimYaw=loc.heading;lastMove+=travel;
    if(!hist&&w.point&&w.point.id!==site?.id){site=Nav.byId(w.point.id);loc.site=site.id;loc.focus='';loc.visitAnimal=false;visit();refresh=true;lastMove=26;updateObjects(true);ui.arrival?.();}
    if(!hist&&!w.point&&(!site||Nav.dist(q,site)>17500||['lake','river'].includes(site.area))){
     const p=run.approaching?null:Nav.nearest(q,17500);

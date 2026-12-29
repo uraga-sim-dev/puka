@@ -3,13 +3,12 @@ window.familyControls=({G,D,open,box,btn,t,minor,sound,I,closePanel})=>{
  const S=G.state;
  let tab='sound',elapsed=0,last=performance.now(),pending=false;
  const resetRest=()=>{elapsed=0;last=performance.now();pending=false};
- const label=(ja,en)=>t(ja,en);
  const option=(s,v)=>'<div class="option"><span>'+s+'</span>'+v+'</div>';
  function switcher(id,name){
   const on=!!S[id];
   return '<button data-a="toggle:'+id+'" aria-label="'+name+'" role="switch" aria-checked="'+on+'" class="sea-toggle '+(on?'checked':'')+'"><i></i><span>'+(on?'ON':'OFF')+'</span></button>';
  }
- const readout=(key,value,unit)=>key==='speedLimit'?Units.speed(+value):key==='distance'?Units.size(+value):value+unit;
+ const readout=(key,value,unit)=>key==='distance'||key==='cameraLift'?Units.size(+value):value+unit;
  const range=(key,name,min,max,step,unit='')=>'<input aria-label="'+name+'" data-key="'+key+'" data-unit="'+unit+'" type="range" min="'+min+'" max="'+max+'" step="'+step+'" value="'+S[key]+'"><output>'+readout(key,S[key],unit)+'</output>';
  const art=`<svg class="songArt" aria-hidden="true" viewBox="0 0 320 174" fill="none">
  <defs><linearGradient id="seaColor" x2=".4" y2="1"><stop stop-color="#36becc"/><stop offset="1" stop-color="#11537b"/></linearGradient>
@@ -43,52 +42,141 @@ window.familyControls=({G,D,open,box,btn,t,minor,sound,I,closePanel})=>{
    '<div class="songFoot">'+btn('soundInfo',t('音の出所と利用条件','Sound sources and terms'),'book','pill')+'</div></section>'+
    '<aside class="songCard">'+art+'<div><h4>'+t('海の音に耳をすませて','Listen to the ocean')+'</h4>'+
    '<p>'+t('海では水の流れや泡の音、ときどき遠くのクジラの声。氷の下や川では、またちがう音が聞こえます。','Listen for bubbles, flowing water and distant whales. Ice and rivers have their own sounds.')+'</p>'+
-   '<small>'+t('深い海や、しずんだ船のそばでは、静かになります。','Sounds soften in deep water and near wrecks.')+'</small></div></aside></div>';
+   '<small>'+t('深い海や、しずんだ船のそばでは、音が小さくなります。','Sounds soften in deep water and near wrecks.')+'</small></div></aside></div>';
+ }
+ function note(ja,en){
+  return S.parentNotes?'<div class="parentNote"><strong>'+t('保護者の方へ','For adults')+'</strong>'+t(ja,en)+'</div>':'';
+ }
+ function toggle(key,ja,en,detail=''){
+  const name=t(ja,en);
+  return option(name+(detail?minor(detail):''),switcher(key,name));
+ }
+ function slider(key,ja,en,min,max,step,unit=''){
+  const name=t(ja,en);
+  return option(name,range(key,name,min,max,step,unit));
  }
  function displayPane(){
   const choice=(id,name,units,on)=>btn('units:'+id,'<strong>'+name+'</strong><small>'+units+'</small>','','unitChoice'+(on?' selected':''));
-  return option(t('言語','Language'),btn('language',t('日本語 → English','English → 日本語')))+
-   option(t('ふりがな','Furigana for Japanese'),switcher('furigana',t('ふりがな','Furigana for Japanese')))+
-   option(t('単位','Units'),'<div class="unitChoices" role="group" aria-label="'+t('単位','Units')+'">'+
-    choice('metric',t('メートル法','Metric'),'m · km · km/h',!Units.us)+
-    choice('us',t('アメリカ式','US'),'ft · mi · mph',Units.us)+'</div>')+
-   option(t('快適モード','Comfort mode')+minor(t('光の動きを抑え、全開を使わずに泳ぎます。','Slower light changes, no speed boost.')),switcher('comfort',t('快適モード','Comfort mode')))+
-   (S.comfort?option(t('巡航の最高速度','Cruise speed limit'),range('speedLimit',t('巡航速度','Cruise speed'),5,42,1)):'')+
-   option(t('生き物の名前と遠くの目印','Names and distant markers'),switcher('labels',t('名前','Labels')))+
-   option(t('岩やサンゴを隠す','Hide seabed scenery'),switcher('reliefOnly',t('海底の装飾を隠す','Hide scenery')))+
-   option(t('視野角','Field of view'),range('fov',t('視野角','Field of view'),42,79,1,'°'))+
-   option(t('カメラの感度','Sensitivity'),range('sensitivity',t('感度','Sensitivity'),.3,2,.1))+
-   option(t('カメラの距離','Camera distance'),range('distance',t('距離','Distance'),4,9,.1))+
-   option(t('描画品質','Resolution'),btn('quality',S.quality===1?t('高画質','High'):t('軽量','Low')));
+  const speedChoice=(name,unit,selected)=>{
+   const label='<strong>'+name+'</strong><small>'+unit+'</small>';
+   return selected?'<button class="unitChoice selected" disabled>'+label+'</button>':btn('toggle:speedHourly',label,'','unitChoice');
+  };
+  return '<h3>'+t('ことばと表示','Language & display')+'</h3>'+
+   option(t('ことば','Language'),btn('language',t('日本語 → English','English → 日本語')))+
+   toggle('furigana','ふりがな','Furigana in Japanese')+
+   option(t('長さの単位','Length units'),'<div class="unitChoices" role="group" aria-label="'+t('単位','Units')+'">'+
+    choice('metric',t('メートル法','Metric'),'m · km',!Units.us)+
+    choice('us',t('アメリカ式','US'),'ft · mi',Units.us)+'</div>')+
+   option(t('速さの表示','Speed display'),'<div class="unitChoices" role="group" aria-label="'+t('速さの表示','Speed display')+'">'+
+    speedChoice(t('秒速','Per second'),'m/s',!S.speedHourly)+
+    speedChoice(t('時速','Per hour'),Units.us?'mph':'km/h',S.speedHourly)+'</div>')+
+   toggle('comfort','酔いにくくする','Comfort mode',t('光の動きをおさえます。','Use gentler light effects.'))+
+   note('カメラの向きが気になるときは、「カメラ」でゆれをおさえられます。','Open Camera to steady the view as Puka swims.');
+ }
+ function mapPane(){
+  return '<h3>'+t('地図と目じるし','Maps & markers')+'</h3>'+
+   toggle('miniMap','小さな地図を出す','Show the minimap')+
+   toggle('mapTrail','泳いだ道を地図にかく','Trace my path on the map')+
+   toggle('labels','生き物や見どころの名前','Names of animals and landmarks')+
+   toggle('reliefOnly','海底の形を見る','Study the seafloor',t('岩や船などをかくします。','Hide scenery like rocks and ships.'))+
+   option(t('画質','Resolution'),btn('quality',S.quality===1?t('高画質','High'):t('軽量','Low')))+
+   '<div class="action">'+btn('map',t('地図を開く','Open map'),'globe')+'</div>';
+ }
+ function cameraPane(){
+  return '<h3>'+t('カメラの動き','Camera movement')+'</h3>'+
+   toggle('stableView','ゆれをおさえる','Steady view',t('泳ぐときにカメラがプカといっしょにかたむきません。','Keep the camera level as Puka banks and dives.'))+
+   slider('distance','プカからの距離','Distance from Puka',2,9,.1)+
+   slider('cameraLift','カメラを上げる','Raise camera',0,1.5,.1)+
+   slider('fov','見える広さ','Field of view',42,79,1,'°')+
+   slider('sensitivity','向きを変える速さ','Turning sensitivity',.3,2,.1,'×')+
+   note('「表示」で「酔いにくくする」を選ぶと、光の動きもおさえられます。','Comfort mode in Display also softens light effects.');
+ }
+ function photoPane(){
+  const zoom=t('はじめの倍率','Starting zoom');
+  return '<h3>'+t('写真をとる','Photography')+'</h3>'+
+   '<p>'+t('倍率を大きくすると、遠くのものも大きく見えます。写真をとるときにも変えられます。','Zoom in to see distant details. You can also change the zoom while taking pictures.')+'</p>'+
+   option(zoom,'<div class="prefZoom" role="group" aria-label="'+zoom+'">'+[1,2,4,8,12].map(z=>'<button data-zoom="'+z+'" aria-pressed="'+(z===S.photoZoomStart)+'">'+z+'×</button>').join('')+'</div>')+
+   toggle('photoSmall','写真を小さく保存','Save smaller pictures',t('横は最大','Maximum width')+' '+(S.photoSmall?960:1920)+' px')+
+   '<div class="action">'+btn('album',t('アルバムを見る','Open album'),'camera')+'</div>'+
+   note('写真はこのブラウザに保存します。新しくとる写真から、選んだ大きさになります。','Photos stay in this browser. The size setting applies to new pictures.');
  }
  function breaksPane(){
   return '<h3>'+t('ひと息つく時間','Time for a break')+'</h3>'+
-   option(t('休憩の声かけ','Break reminders'),switcher('rest',t('休憩の声かけ','Reminders')))+
-   (S.rest?option(t('声をかける間隔','Every'),range('restMins',t('間隔','Every'),5,60,5,t(' 分',' min'))):'')+
+   toggle('rest','休憩の声かけ','Break reminders')+
+   (S.rest?slider('restMins','声をかける間隔','Every',5,60,5,t(' 分',' min')):'')+
    '<p>'+t('遊んだ時間に合わせて休憩をおすすめします。いつでも同じ場所から続けられます。','A gentle reminder pauses your swim. Continue from the same place whenever you wish.')+'</p>'+
-   '<div class="action">'+btn('restNow',t('休憩の画面を見る','Preview reminder'),'wave')+'</div>'+
-   '<h4>'+t('記録の保存先','Your records')+'</h4>'+minor(t('写真、見つけた生き物、ゲーム内の位置は、このブラウザだけに保存します。名前や連絡先の入力はいりません。','Photos, discoveries and in-game positions stay in this browser. No name or contact information required.'));
+   '<div class="action">'+btn('restNow',t('休憩の画面を見る','Preview reminder'),'wave')+'</div>';
  }
+ function recordsPane(){
+  const count=items=>items.filter(item=>S.seen[item.id]).length;
+  const stats=[[count(Fauna.regular),t('見た生き物','Wildlife seen')],[count(Fauna.specimens),t('見た標本','Specimens seen')],
+   [Object.keys(S.visits).length,t('行った場所','Places visited')],[S.collected.length,t('メモリ','Memories')]];
+  return '<h3>'+t('冒険の記録','Dive records')+'</h3>'+
+   toggle('resumePosition','前の場所から始める','Resume at the last location',t('オフにしても、見つけたものや写真は残ります。','Turning this off keeps all your discoveries and pictures.'))+
+   '<div class="recordStats">'+stats.map(([n,x])=>'<div><b>'+n+'</b>'+x+'</div>').join('')+'</div>'+
+   '<div class="action">'+btn('log',t('記録を見る','Open log'),'records')+btn('album',t('アルバムを見る','Open album'),'camera')+'</div>'+
+   note('同じブラウザで遊ぶ人は記録を共有します。','People using the same browser profile share these records.');
+ }
+ function parentsPane(){
+  return '<h3>'+t('保護者の方へ','For parents and carers')+'</h3>'+
+   toggle('parentNotes','設定に保護者向けの説明を出す','Show tips for adults in settings')+
+   toggle('departAIS','出航時に船の位置を取得（AIS）','Fetch ship positions at departure (AIS)',
+    t('出航時に一度、決められた海域の船位を Open Waters AIS から取得します。端末の位置は使いません。','At departure, get ship positions once for preset sea areas from Open Waters AIS. Your device location is not used.'))+
+   '<h4>'+t('遊び方','Playing together')+'</h4>'+
+   '<p>'+t('近くではゆっくり泳ぎ、遠くへは地図の「すぐ行く」を使えます。休憩の声かけや音量はいつでも変えられます。','Swim slowly to explore nearby places. Use the map for long trips. You can change the break reminder and volume at any time.')+'</p>'+
+   '<h4>'+t('記録の保存先','Where records are stored')+'</h4>'+
+   '<p>'+t('写真、見つけた生き物、ゲーム内の位置は、このブラウザだけに保存します。名前や連絡先の入力はいりません。','Photos, discoveries and in-game positions stay in this browser. No name or contact information is required.')+'</p>'+
+   '<p>'+t('海の深さや船の形には推定を含みます。実際の航海には使えません。','Depths and ship models include estimates. The game is unsuitable for real navigation.')+'</p>';
+ }
+ const tabs=[
+  ['sound','sound','音','Sound',audioPane],['view','settings','表示','Display',displayPane],
+  ['map','globe','地図','Map',mapPane],['camera','compass','カメラ','Camera',cameraPane],
+  ['photo','camera','写真','Photos',photoPane],['rest','wave','休憩','Breaks',breaksPane],
+  ['records','records','記録','Log',recordsPane],['parents','help','保護者','Parents',parentsPane]
+ ];
  function settings(which=tab){
-  tab=which;
-  const tabs=[['sound','sound','音','Sound'],['view','settings','速さ・表示','Speed & display'],['rest','wave','休憩・記録','Breaks & records']];
+  const active=tabs.find(([id])=>id===which)||tabs[0];
+  const same=G.panel==='settings'&&tab===active[0];
+  // The shared toggle handler updates state before rebuilding this panel.
+  const ais=D.querySelector('[data-a="toggle:departAIS"]');
+  if(G.playing&&same&&ais&&ais.getAttribute('aria-checked')!==String(!!S.departAIS)){
+   window.SurfaceTraffic?.depart(S.departAIS);
+  }
+  const scroll=same?D.querySelector('.main')?.scrollTop:0;
+  const focus=same?document.activeElement?.dataset.a:'pref:'+active[0];
+  tab=active[0];
   const nav=tabs.map(([id,icon,ja,en])=>btn('pref:'+id,t(ja,en),icon,tab===id?'selected':'')).join('');
-  open('settings',t('保護者向け設定','Family settings'),'settings',
-   '<div id="preferences"><nav class="prefTabs">'+nav+'</nav><div class="prefBody">'+
-   (tab==='sound'?audioPane():tab==='view'?displayPane():breaksPane())+'</div>'+
+  open('settings',t('設定','Family settings'),'settings',
+   '<div id="preferences"><nav class="prefTabs">'+nav+'</nav><div class="prefBody">'+active[4]()+'</div>'+
    '<footer>'+btn('help',t('遊び方','Help'),'help','')+btn('credits',t('出典と制作','Credits'),'book','')+
     (G.playing?btn('title',t('タイトルへ','Title screen'),'back',''):'')+'</footer></div>');
   D.querySelectorAll('.prefTabs button,.unitChoice').forEach(b=>b.setAttribute('aria-pressed',String(b.classList.contains('selected'))));
+  D.querySelectorAll('.prefZoom button').forEach(b=>{
+   b.onclick=()=>{
+    S.photoZoomStart=+b.dataset.zoom;
+    for(const button of b.parentElement.children)button.setAttribute('aria-pressed',String(button===b));
+    G.save();
+   };
+  });
   D.querySelectorAll('input').forEach(r=>{
+   const key=r.dataset.key;
    const paint=()=>{
     r.style.setProperty('--level',100*(+r.value- +r.min)/(+r.max- +r.min)+'%');
-    const value=readout(r.dataset.key,r.value,r.dataset.unit);
+    const value=readout(key,r.value,r.dataset.unit);
     r.nextElementSibling.textContent=value;
     r.setAttribute('aria-valuetext',value);
    };
    paint();
-   r.oninput=()=>{S[r.dataset.key]=+r.value;paint();if(r.dataset.key==='restMins')resetRest();sound();G.resize();G.save();};
+   r.oninput=()=>{
+    S[key]=+r.value;paint();
+    if(key==='restMins')resetRest();
+    if(key==='volume'||key==='ambience')sound();
+    if(key==='fov')G.resize();
+    G.save();
+   };
   });
+  D.querySelector('.main').scrollTop=scroll||0;
+  if(focus)D.querySelector('[data-a="'+focus+'"]')?.focus({preventScroll:true});
  }
  function soundInfo(){
    open('soundInfo',t('音の出所と利用条件','Sound sources and terms'),'sound',box(

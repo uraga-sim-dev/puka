@@ -25,8 +25,12 @@ function size(m){
   const n=us()?m/FOOT:m, v=Math.abs(n);
   return number(n,v<.1?4:v<1?3:v<10?2:v<100||!us()?1:0)+(us()?' ft':' m');
 }
+// Swimming speeds default to metres per second regardless of the distance units.
+const hourly=()=>!!window.Game?.state?.speedHourly;
+const speedUnit=()=>hourly()?(us()?'mph':'km/h'):'m/s';
+const speedFactor=()=>hourly()?(us()?3600/MILE:3.6):1;
 function speed(mps){
-  return number(us()?mps*3600/MILE:mps*3.6,1)+(us()?' mph':' km/h');
+  return number(mps*speedFactor(),1)+' '+speedUnit();
 }
 // Static captions include compact Japanese quantities, ranges, and dimensions such as "12 × 15 × 12 m".
 // A unit suffix is required. Keep SVG commands, identifiers, coordinates, years and already-converted values intact.
@@ -36,13 +40,13 @@ const suffix=String.raw`km\/h|m\/s|キロメートル|センチメートル|ミ�
 const measure=new RegExp(String.raw`(?<![A-Za-z0-9_.])(${amount}${span})\s*(${suffix})(?![A-Za-z0-9_²³/])`,'gu');
 const token=new RegExp(amount,'g');
 function text(s){
-  if(typeof s!=='string'||(!us()&&!s.includes('m/s')))return s;
+  if(typeof s!=='string'||(!us()&&!s.includes('m/s')&&!s.includes('km/h')))return s;
   return s.replace(measure,(whole,values,unit)=>{
     const moving=unit==='m/s'||unit==='km/h';
-    if(!us()&&unit!=='m/s')return whole;
+    if(moving?unit===speedUnit():!us())return whole;
     const km=/^(?:k|キロ)/.test(unit),cm=/^(?:c|センチ)/.test(unit),mm=/^(?:mm|milli|ミリ)/.test(unit);
-    const output=moving?(us()?'mph':'km/h'):km?'mi':'ft';
-    const factor=moving?(unit==='m/s'?3600:1000)/(us()?MILE:1000):km?1000/MILE:(mm?.001:cm?.01:1)/FOOT;
+    const output=moving?speedUnit():km?'mi':'ft';
+    const factor=moving?speedFactor()/(unit==='m/s'?1:3.6):km?1000/MILE:(mm?.001:cm?.01:1)/FOOT;
     return values.replace(token,n=>{
       const v=Number(n.replace(/,/g,''))*factor;
       return number(v,moving?1:v>=100?0:v>=10?1:v>=1?2:v>=.1?3:4);

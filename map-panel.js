@@ -97,6 +97,7 @@ window.openMarineMap=({initial,simple,open,t,txt,nm,I,btn,circle,row,searchBox,s
    if(!quick&&(!find||explicit||onlyShips)&&!active.has(type(p))||kind&&kind!==type(p)||year&&year!==era(p)||band&&band!==depth(p)||country&&p.country!==country||ship&&p.ship!==ship)return false;
    return !find||searchKey([p.ja,p.en,p.latin,readings.get(p.id)||Reading.kana(p.ja),p.life&&habitat(p),...(p.spec||[]),...(p.linkInfo?.coasts||[]),...(p.wonder?p.note||[]:[]),p.areaJa,p.areaEn,...(p.region||[]),...W.terms(p),...(p.sea!=null?Atlas.seas[p.sea]:[]),...kinds[type(p)].slice(0,2),p.id==='yamato'?'大和 東シナ海':null].filter(Boolean).join(' ')).includes(find);
   });
+  if(!focus&&onlyShips)visible.sort((a,b)=>Nav.dist(a,Game.loc)-Nav.dist(b,Game.loc));
   if(focus){
    const ref=Nav.byId(areas[focus][2]);
    visible.sort((a,b)=>Nav.dist(a,ref)-Nav.dist(b,ref));
@@ -123,7 +124,7 @@ window.openMarineMap=({initial,simple,open,t,txt,nm,I,btn,circle,row,searchBox,s
   }
   const kind=type(p), water=Nav.water(p,p), q=quantity(p)??water.bottom;
   const date=p.yearLabel?txt(p.yearLabel):p.year?p.year+t('年',''):'';
-  const desc=p.story?txt(p.region)+'　·　'+W.length(p,lang)+'<br>'+W.stance(p,lang):p.note?Units.text(txt(p.note))+(p.spec?'<br>'+Units.text(txt(p.spec)):''):'';
+  const desc=p.story?(p.service?txt(p.service)+'<br>':'')+txt(p.region)+'　·　'+W.length(p,lang)+'<br>'+W.stance(p,lang):p.note?Units.text(txt(p.note))+(p.spec?'<br>'+Units.text(txt(p.spec)):''):'';
   const meta=p.checking?t('地形を確認中…','Loading…'):p.land?t('水域を選んでね','Choose water'):
    p.life?habitat(p)+t('（生息海域の例）・見学の水深 ',' (example habitat) · Viewing depth ')+Units.depth(q,1,0):p.id==='atlantis'?t('伝説・架空の場所','Imaginary location'):p.story?W.position(p,lang)+' · '+W.model(p,lang)+t('　文献水深 約',' · Depth ≈ ')+Units.depth(q,1,0):
    (p.feature?t(p.linkInfo?'公開ルートは概略・海域の代表点　':'広域の代表点・位置は概略　',p.linkInfo?'Approximate route · Regional marker · ':'Approximate area · '):Nav.coords(p,3)+'　')+(water.kind==='inland'?t('設定水深 ','Simulated depth '):t('推定水深 ','Est. depth '))+Units.depth(q,1,0);
@@ -133,7 +134,7 @@ window.openMarineMap=({initial,simple,open,t,txt,nm,I,btn,circle,row,searchBox,s
   const guideButton=set.has(p.id)?btn('record:'+(p.life||p.id),t('図鑑で読む','Read guide'),'book','guideLink'):'';
   $('goBox').innerHTML='<div><div class="infoTag">'+badge(kind)+(p.story?W.tag(p,lang):group(p))+(date?'　·　'+date:'')+'</div><strong>'+nm(p)+'</strong>'+
   (desc?'<p>'+desc+'</p>':'')+'<small>'+meta+'</small></div><aside>'+
-  (p.num?circle('setGoal','flag',t('目的地にする','Set goal')):'')+(p.land||p.checking?'':btn('go',p.story?t('静かに見に行く','Visit quietly'):t('すぐ行く','Go now'),'play','primary'))+
+  (p.num?circle('setGoal','flag',t('目的地にする','Set goal')):'')+(p.land||p.checking?'':btn('go',t('すぐ行く','Go now'),'play','primary'))+
   (distant?guideButton+approachButton:approachButton+guideButton)+'</aside>';
  }
  function redraw(){
@@ -189,7 +190,7 @@ window.openMarineMap=({initial,simple,open,t,txt,nm,I,btn,circle,row,searchBox,s
    for(const k of allKinds)if([k==='sea',k==='wreck',k==='inland',!['sea','inland','wreck','life'].includes(k),k==='life',visitKinds.has(k)][section])active.add(k);
    $('layerTray').hidden=true;redraw();
    if(section===4||section===5){const p=visible.find(p=>p.id===picked.id)||visible[0];if(p)map.center(p.lat,p.lon,0)}
-   if(section===1){map.choose(HistorySea.list[0],false);map.center(16,150,0)}
+   if(section===1&&visible.length){map.choose(visible[0],false);map.center(visible[0].lat,visible[0].lon,0)}
   }else if(a==='flatMode'||a==='globeMode'){
    map.setFlat(a==='flatMode');for(const c of $('mapModes').children)c.classList.toggle('on',b===c);
   }else if(a==='layers'){

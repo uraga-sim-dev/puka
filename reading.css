@@ -46,3 +46,38 @@ puka-text{display:inline;line-height:inherit;unicode-bidi:isolate}
  #depth{gap:5px}#hud #nav button{min-width:40px;font-size:12px}
  #swimStats{gap:7px}#diveKey{font-size:13px}
 }
+
+/* Keep the three numbers in the same column, with room above each reading. */
+.memoryCard{max-width:470px;margin:clamp(0px,4vh,46px) auto 0}
+.memoryCard h3{font-size:36px;line-height:1.8}
+.memoryCard dl{margin:20px 0 24px;border-block:var(--line)}
+.memoryCard dl div{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:16px 2px}
+.memoryCard dl div+div{border-top:1px solid #b6eeff26}
+.memoryCard dt,.memoryCard dd,.panel .memoryCard p{font:700 21px/1.75 maru,sans-serif}
+.memoryCard dt{color:var(--surf)}
+.memoryCard dd{margin:0;font-size:26px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.memoryCard rt{font-size:14px;ruby-align:center}
+.memoryCard h3 rt{font-size:18px}
+.memoryCard .action{margin:24px 0 4px}
+.memoryCard .action button{font-size:16px;min-height:46px}
+.side:has(+ .memories) .row span{font-size:17px;line-height:1.8}
+.side:has(+ .memories) .row small:empty{display:none}
+@media(max-width:760px),(max-height:740px){
+ .memoryCard{margin-top:0}
+ .memoryCard h3{font-size:28px}
+ .memoryCard dl{margin:12px 0}
+ .memoryCard dl div{padding:9px 1px}
+ .memoryCard dt,.panel .memoryCard p{font-size:18px}
+ .memoryCard dd{font-size:22px}
+ .memoryCard .action{gap:8px;margin-top:12px}
+ .memoryCard .action button{font-size:15px;padding:8px 12px}
+}
+@media(max-width:610px){
+ .side:has(+ .memories){height:auto;flex:none}
+ .side:has(+ .memories) :is(#guideTabs,#rows){flex:none;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;scrollbar-width:thin}
+ .side:has(+ .memories) :is(#guideTabs,#rows) button{flex:none;width:auto;white-space:nowrap}
+ .side:has(+ .memories) #guideTabs .on{order:-1}
+ .side:has(+ .memories) .row{padding:10px 12px}
+ .memoryCard rt{font-size:12px}
+ .memoryCard h3 rt{font-size:15px}
+}

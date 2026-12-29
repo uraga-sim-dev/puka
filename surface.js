@@ -1,31 +1,10 @@
-// Fictional surface traffic, in local scene coordinates only. MIT.
+// Georeferenced traffic in Japan, fictional launch elsewhere. MIT.
 // The boat's origin is the waterline. Its +X axis points towards the bow.
 (()=>{
 'use strict';
 const T=THREE,PI=Math.PI;
 const smooth=(a,b,v)=>{v=Math.max(0,Math.min(1,(v-a)/(b-a)));return v*v*(3-2*v)};
-// Batch the fixed parts and the rotating screw separately.
-function parts(){
- const p=[],n=[],c=[];
- function add(g,color,x=0,y=0,z=0,ax=0,ay=0,az=0){
-  g.rotateX(ax);g.rotateY(ay);g.rotateZ(az);g.translate(x,y,z);
-  const a=g.attributes.position,b=g.attributes.normal,idx=g.index,col=new T.Color(color);
-  for(let i=0;i<(idx?idx.count:a.count);i++){
-   const k=idx?idx.getX(i):i;
-   p.push(a.getX(k),a.getY(k),a.getZ(k));n.push(b.getX(k),b.getY(k),b.getZ(k));
-   c.push(col.r,col.g,col.b);
-  }
-  g.dispose();
- }
- function mesh(name){
-  const g=new T.BufferGeometry();
-  for(const [label,values] of [['position',p],['normal',n],['color',c]])
-   g.setAttribute(label,new T.Float32BufferAttribute(values,3));
-  const m=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,shininess:24,specular:0x285a61});
-  const o=new T.Mesh(g,m);o.name=name;return o;
- }
- return {add,mesh};
-}
+const {parts}=MarineModels;
 function vessel(){
  const fixed=parts(),rotor=parts(),group=new T.Group();
  group.name='Research launch · submerged hull';
@@ -151,7 +130,7 @@ function wash(){
   }`});
  const o=new T.Points(g,m);o.name='Screw wash';o.frustumCulled=false;return o;
 }
-function create(scene){
+function launch(scene){
  const root=new T.Group();root.name='Surface life';root.visible=false;scene.add(root);
  let boat,shade,wing,spray,site='',origin=0,ox=0,oz=0,cycle=0,time=0;
  function init(){
@@ -164,23 +143,19 @@ function create(scene){
   o.material.uniforms.strength.value=a;o.material.uniforms.t.value=time;
  }
  return function update(t,loc,mode,comfort){
-  const ok=mode==='uraga'||mode==='med'||mode==='reef'&&loc.site==='okinawa'||mode==='kelp'&&loc.site==='monterey';
+  const ok=mode==='med'||mode==='kelp'&&loc.site==='monterey';
   if(!ok||loc.depth>=18){root.visible=false;site='';return;}
   if(!boat)init();
   const key=mode+'/'+loc.site;
   if(site!==key){site=key;origin=t;time=0;cycle=-1;}
-  time+=Math.max(0,t-origin)*(comfort?.81:1);origin=t;
+  time+=Math.max(0,t-origin);origin=t;
   const period=Math.floor((time+20)/47);
   if(cycle!==period){cycle=period;ox=loc.x||0;oz=loc.z||0;}
   const s=time-period*47-3.4;
   const strength=(1-smooth(12,18,loc.depth))*(1-smooth(15,19,Math.abs(s)));
   root.visible=strength>.001;
   if(!root.visible)return;
-  // The third-person camera can sit higher than the float's stated depth
-  // in the top few metres. Ease the visual ceiling away from the camera in
-  // that interval so the cutaway is only ever seen from below. The game
-  // keeps the true depth, terrain and navigation unchanged.
-  const ceiling=loc.depth+2.8*(1-smooth(1.3,6,loc.depth));
+  const ceiling=loc.depth;
   root.position.set(ox-(loc.x||0),ceiling-.025,oz-(loc.z||0));
   const g=boat.group,course=.62,travel=.79*s;
   g.rotation.y=course;
@@ -198,6 +173,73 @@ function create(scene){
   wing.position.set(4.32-1.87*s,.01,-4.45-.70*s);
   effect(wing,.53*strength*(1-smooth(5.6,8.3,Math.abs(s))));
  };
+}
+// The geography is in metres. The decorative seabed is usually compressed,
+// but under a mooring it must meet the actual foot of the chain.
+function create(scene,U){
+ const local=launch(scene),objects=new Map();
+ const root=new T.Group();root.name='Ships and navigation marks';scene.add(root);
+ let near=0,closest=null;
+ function drop(entry,mesh){
+  root.remove(mesh);
+  mesh.traverse(o=>{
+   if(o.isInstancedMesh)o.dispose();
+   o.geometry?.dispose();o.material?.dispose();
+  });
+  objects.delete(entry);
+ }
+ function prepare(loc,bed,mode,bottom){
+  const region=mode!=='off'&&mode!=='wreck'&&SurfaceTraffic.regionAt(loc);
+  const visible=new Set();
+  near=0;closest=null;
+  let nearestGap=Infinity;
+  if(region)for(const entry of SurfaceTraffic.inArea(region)){
+   const ship=entry.type==='ship',limit=(entry.length||0)/2+68;
+   if(Math.abs(entry.lat-loc.lat)>limit/110000||Math.abs(((entry.lon-loc.lon+540)%360)-180)*Math.cos(loc.lat*PI/180)>limit/110000)continue;
+   const range=Nav.dist(loc,entry);
+   if(range>limit||ship&&loc.depth>entry.draft+56)continue;
+   const bearing=Nav.course(loc,entry)-(Nav.byId(loc.site)?.frameNorth||0);
+   const course=(entry.heading||0)-(Nav.byId(loc.site)?.frameNorth||0);
+   const along=range*Math.cos(bearing-course);
+   const across=range*Math.sin(bearing-course);
+   const gap=Math.hypot(Math.max(0,Math.abs(along)-(entry.length||0)/2),Math.max(0,Math.abs(across)-(entry.beam||0)/2));
+   if(gap>64)continue;
+   const height=ship?0:Nav.water(entry).bottom;
+   if(!ship&&(height<2.9||height>300))continue;
+   let obj=objects.get(entry);
+   if(obj&&!ship&&obj.userData.height!==height){drop(entry,obj);obj=null}
+   if(!obj){
+    obj=ship?MarineModels.vessel(entry,U):MarineModels.aid(entry,height,U);
+    obj.userData.height=height;
+    objects.set(entry,obj);root.add(obj);
+   }
+   visible.add(entry);
+   obj.rotation.y=PI/2-course;
+   obj.position.set(range*Math.sin(bearing),loc.depth,-range*Math.cos(bearing));
+   // Under a ship, let the viewer pass below it without a collision or a
+   // sudden wall of red if the float rises into the illustrated hull.
+   obj.visible=!ship||loc.depth>entry.draft+.25||Math.abs(across)>entry.beam*.51||Math.abs(along)>entry.length*.51;
+   if(gap<nearestGap){nearestGap=gap;closest=entry}
+   // A side view of a large bow needs more room than a buoy or a tug.
+   const room=ship?entry.beam*.30:0;
+   near=Math.max(near,1-smooth(13+room,40+room,gap));
+  }
+  for(const [entry,mesh] of objects)if(!visible.has(entry))drop(entry,mesh);
+  return bed+(Math.min(90,bottom-loc.depth)-bed)*near;
+ }
+ function update(t,loc,mode,comfort,camera){
+  local(t,loc,mode,comfort);
+  for(const [entry,obj] of objects){
+   if(entry.type==='ship'){
+    obj.userData.tick(comfort?t*.62:t);
+    if(obj.visible&&loc.depth-camera.position.y<entry.draft){
+     const cam=obj.worldToLocal(camera.position.clone());
+     obj.visible=Math.abs(cam.x)>.501*entry.length||Math.abs(cam.z)>.51*entry.beam;
+    }
+   }
+  }
+ }
+ return {prepare,update,get close(){return near>.86},get near(){return near},get closest(){return closest}};
 }
 window.SurfaceLife={create};
 })();

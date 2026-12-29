@@ -6,78 +6,87 @@
     {
       id:'hiei', ja:'戦艦 比叡', en:'IJN Hiei', region:['ガダルカナル周辺・サボ島北西','Guadalcanal · NW of Savo Island'],
       lat:-9.0, lon:159.6, depth:985, length:222, year:1942,
-      note:['海底に、船の底を上にして横たわる比叡。船尾には、かじとスクリューが残っています。','Hiei lies upside down. At the stern, you can still make out the rudders and propellers.'],
-      story:['横須賀で造られた比叡（ひえい）は、1942年11月、ソロモン諸島の海に沈みました。2019年、調査船ペトレルは、船首が離れた船体の映像を公表しました。丸い窓のそばに、どんな人がいたのでしょう。ここで働いた人と、その帰りを待った人に思いを寄せます。','Built in Yokosuka, Hiei sank in the Solomon Islands in November 1942. In 2019 the research vessel Petrel shared images of the hull without its bow. Who might have stood beside those round windows? We remember the people who worked here and those who waited for them at home.'],
+      note:["天皇を乗せる「お召し艦」をつとめ、切手の絵にもなりました。","Hiei carried Japan’s emperor and even appeared on a postage stamp."],
+      story:["横須賀で造られた比叡（ひえい）は、1942年11月、ソロモン諸島の海に沈みました。2019年、調査船ペトレルは、船首が離れた船体の映像を公表しました。","Built in Yokosuka, Hiei sank in the Solomon Islands in November 1942. In 2019 the research vessel Petrel shared images of the hull without its bow."],
       url:'https://trafficnews.jp/post/83379'
     },
     {
       id:'kirishima', ja:'戦艦 霧島', en:'IJN Kirishima', region:['ガダルカナル周辺・鉄底海峡','Guadalcanal · Iron Bottom Sound'],
       lat:-9.2, lon:159.8, depth:1220, length:222.65, year:1942,
-      note:['比叡の姉妹艦、霧島（きりしま）。後ろに残る二枚のかじは、ちがう方向を向いています。','Hiei’s sister ship, Kirishima, has two rudders. They point in different directions.'],
-      story:['比叡と同じ1942年11月に沈み、1992年の調査で船体が見つかりました。船の底が上を向き、船首が離れています。かじの向きや、ゆがんだ鉄板の形を、乗組員が残した記録と照らし合わせる研究が続いてきました。','Kirishima sank in November 1942, the same month as Hiei. In 1992 a survey found the upturned hull with its bow missing. Researchers have compared the angles of the rudders and the shapes of bent plates with accounts left by the crew.'],
+      note:["太平洋で、飛行機を運ぶ空母のそばを走って守りました。","Kirishima sailed alongside aircraft carriers to protect them in the Pacific."],
+      serviceUrl:"https://en.wikipedia.org/wiki/Japanese_battleship_Kirishima",
+      story:["比叡の姉妹艦、霧島（きりしま）。後ろに残る二枚のかじは、ちがう方向を向いています。比叡と同じ1942年11月に沈み、1992年の調査で船体が見つかりました。船の底が上を向き、船首が離れています。かじの向きや、ゆがんだ鉄板の形を、乗組員が残した記録と照らし合わせる研究が続いてきました。","Hiei’s sister ship, Kirishima, has two rudders. They point in different directions. Kirishima sank in November 1942, the same month as Hiei. In 1992 a survey found the upturned hull with its bow missing. Researchers have compared the angles of the rudders and the shapes of bent plates with accounts left by the crew."],
       url:'https://www.navweaps.com/index_lundgren/Kirishima_Wreck_Analysis.pdf'
     },
     {
       id:'vincennes', ja:'重巡洋艦 ヴィンセンス', en:'USS Vincennes', region:['ガダルカナル周辺・サボ島北東','Guadalcanal · NE of Savo Island'],
       lat:-9.0, lon:159.9, depth:1000, length:179, year:1942,
-      note:['アメリカの巡洋艦。船を動かさず、音と映像で海底の姿を記録しました。','Surveyors used sound and video to study this American cruiser while leaving it in place.'],
-      story:['1942年8月、サボ島の近くで沈みました。2025年の調査では、無人潜水機ハーキュリーズが音のはね返りで船全体の形を測り、カメラで細部を写しました。遠くの人も船上の研究者と一緒に、その映像を見守ることができました。','Vincennes sank near Savo Island in August 1942. In 2025 the underwater robot Hercules mapped the ship with echoes, then recorded its details on video. A live broadcast let people far from the islands watch alongside the scientists at sea.'],
+      note:["ミッドウェー島の近くで、空母ヨークタウンといっしょに行動しました。","Vincennes sailed with the carrier Yorktown near Midway Island."],
+      serviceUrl:"https://www.history.navy.mil/research/histories/ship-histories/danfs/v/vincennes-ii.html",
+      story:["アメリカの巡洋艦。船を動かさず、音と映像で海底の姿を記録しました。1942年8月、サボ島の近くで沈みました。2025年の調査では、無人潜水機ハーキュリーズが音のはね返りで船全体の形を測り、カメラで細部を写しました。遠くの人も船上の研究者と一緒に、その映像を見守ることができました。","Surveyors used sound and video to study this American cruiser while leaving it in place. Vincennes sank near Savo Island in August 1942. In 2025 the underwater robot Hercules mapped the ship with echoes, then recorded its details on video. A live broadcast let people far from the islands watch alongside the scientists at sea."],
       url:'https://nautiluslive.org/video/2025/07/09/exploring-wwii-shipwreck-uss-vincennes'
     },
     {
       id:'canberra', ja:'重巡洋艦 キャンベラ', en:'HMAS Canberra', region:['ガダルカナル周辺・鉄底海峡','Guadalcanal · Iron Bottom Sound'],
       lat:-9.3, lon:159.9, depth:760, length:192, year:1942,
-      note:['オーストラリアの巡洋艦。船体は立ったまま、上の構造物は右側に崩れています。','The hull of this Australian cruiser rests upright. Structures above the deck have fallen to starboard.'],
-      story:['オーストラリアとニュージーランドの海で任務についたキャンベラは、1942年8月にサボ島の近くで沈みました。1991年の調査で見つかり、2025年にふたたび撮影されました。同じ海で亡くなった、いくつもの国の人たちをしのびます。','Canberra served in Australian and New Zealand waters before sinking near Savo Island in August 1942. Researchers located the wreck in 1991 and filmed it again in 2025. We remember people from many countries who lost their lives in these waters.'],
+      note:["オーストラリアのまわりの海を見回り、船の旅を守りました。","Canberra patrolled the waters around Australia and escorted other ships."],
+      serviceUrl:"https://seapower.navy.gov.au/history/units/hmas-canberra-i",
+      story:["オーストラリアの巡洋艦。船体は立ったまま、上の構造物は右側に崩れています。オーストラリアとニュージーランドの海で任務についたキャンベラは、1942年8月にサボ島の近くで沈みました。1991年の調査で見つかり、2025年にふたたび撮影されました。","The hull of this Australian cruiser rests upright. Structures above the deck have fallen to starboard. Canberra served in Australian and New Zealand waters before sinking near Savo Island in August 1942. Researchers located the wreck in 1991 and filmed it again in 2025."],
       url:'https://nautiluslive.org/video/2025/07/17/rare-views-lost-wwii-shipwreck-hmas-canberra'
     },
     {
       id:'yamato', ja:'戦艦 大和', en:'IJN Yamato', region:['東シナ海・鹿児島県沖','East China Sea · off Kagoshima'],
       lat:30.5, lon:128.0, depth:350, length:263, year:1945,
-      note:['呉で造られた大和。傾いた船首には菊のしるしが残り、三つの主砲塔は船体から離れています。','Built in Kure, Yamato still has a chrysanthemum on its tilted bow. All three main turrets came away from the hull.'],
-      story:['1945年4月、沖縄へ向かう途中で沈みました。呉市の調査では、何千枚もの写真と海底の映像をもとに船の形を調べました。呉の博物館には、乗組員が家族にあてて書いた手紙も伝わっています。','Yamato sank on the way to Okinawa in April 1945. Researchers in Kure studied thousands of photographs and underwater video to understand the wreck. The city’s museum also shares letters that crew members wrote to their families.'],
+      note:["1942年から約1年、仲間の船に指示を送る「旗艦」をつとめました。","For a year from 1942, fleet leaders sent orders to other ships from Yamato."],
+      serviceUrl:"https://yamato-museum.com/download-data/kyoup.pdf#page=4",
+      story:["呉で造られた大和。傾いた船首には菊のしるしが残り、三つの主砲塔は船体から離れています。1945年4月、沖縄へ向かう途中で沈みました。呉市の調査では、何千枚もの写真と海底の映像をもとに船の形を調べました。呉の博物館には、乗組員が家族にあてて書いた手紙も伝わっています。","Built in Kure, Yamato still has a chrysanthemum on its tilted bow. All three main turrets came away from the hull. Yamato sank on the way to Okinawa in April 1945. Researchers in Kure studied thousands of photographs and underwater video to understand the wreck. The city’s museum also shares letters that crew members wrote to their families."],
       url:'https://yamato-museum.com/download-data/worksheet_rekishi_20180905.pdf#page=8'
     },
     {
       id:'britannic', ja:'病院船 ブリタニック', en:'HMHS Britannic', region:['エーゲ海・ケア島沖','Aegean Sea · off Kea'],
       lat:37.7, lon:24.2, depth:120, length:269, year:1916,
-      note:['右の船べりを下にして横たわる、海の上の病院。タイタニックの姉妹船です。','A floating hospital now lies on its starboard side. Britannic was a sister ship of Titanic.'],
-      story:['大西洋を渡る客船として造られました。第一次世界大戦が始まると、けがをした人を運び、手当てする病院船として働きました。1916年11月、ギリシャの島のそばで沈みました。横向きになった窓の列をたどると、病室が並んでいた船の長さが伝わります。','Britannic was built to carry passengers across the Atlantic. During the First World War the ship became a hospital where medical staff cared for wounded people at sea. It sank off a Greek island in November 1916. Follow the rows of windows to imagine how far the wards stretched.'],
+      note:["海にうかぶ病院として、けがをした人を乗せて手当てをしました。","Doctors and nurses cared for injured people aboard this floating hospital."],
+      story:["タイタニックの姉妹船です。1916年11月にギリシャの島のそばで沈み、右の船べりを下にして横たわっています。横向きになった窓の列をたどると、病室が並んでいた船の長さが伝わります。","This sister ship of Titanic sank off a Greek island in November 1916 and now lies on its starboard side. Follow the rows of windows to imagine how far the wards stretched."],
       url:'https://keadivers.com/kea-underwater-historic-site/30-wrecks/89-brittanic.html'
     },
     {
       id:'titanic', ja:'客船 タイタニック', en:'RMS Titanic', region:['北大西洋・ニューファンドランド島沖','North Atlantic · off Newfoundland'],
       lat:42, lon:-50, depth:3800, length:269, year:1912,
-      note:['船首と、くずれた船尾。実際には約600 m離れた二つの部分を、ここでは近くに並べました。','The bow and the collapsed stern are about 600 m apart. Here they are shown closer together.'],
-      story:['1912年4月、最初の大西洋横断で氷山にぶつかり、沈みました。船の鉄には、さびがつららのように垂れ下がっています。中には小さな微生物がすみ、今も船の姿は少しずつ変わっています。乗客と乗組員の眠る海を静かに見守ります。','In April 1912 Titanic struck an iceberg on its first Atlantic crossing and sank. Rust hangs from the iron in long shapes called rusticles. Tiny organisms live in them, and the ship is slowly changing. These waters are a resting place for passengers and crew.'],
+      note:["イギリスのサウサンプトンから、お客さんを乗せてニューヨークをめざしました。","Titanic set out from Southampton in England with passengers bound for New York."],
+      serviceUrl:"https://noaa.gov/rms-titanic",
+      story:["船首と、くずれた船尾。実際には約600 m離れた二つの部分を、ここでは近くに並べました。1912年4月、最初の大西洋横断で氷山にぶつかり、沈みました。船の鉄には、さびがつららのように垂れ下がっています。中には小さな微生物がすみ、今も船の姿は少しずつ変わっています。","The bow and the collapsed stern are about 600 m apart. Here they are shown closer together. In April 1912 Titanic struck an iceberg on its first Atlantic crossing and sank. Rust hangs from the iron in long shapes called rusticles. Tiny organisms live in them, and the ship is slowly changing."],
       url:'https://sanctuaries.noaa.gov/maritime/titanic/2010_expedition.html'
     },
     {
       id:'bismarck', ja:'戦艦 ビスマルク', en:'Bismarck', region:['北大西洋・フランス西方','North Atlantic · west of France'],
       lat:48, lon:-16, depth:4790, length:251, year:1941,
-      note:['船体はまっすぐに立ち、かつて水面だった高さ近くまで、海底の泥に埋まっています。','The hull stands upright, buried in mud almost up to its former waterline.'],
-      story:['ドイツのビスマルクは1941年5月に沈み、1989年に調査隊が見つけました。甲板に見える大きな丸い跡は、沈む途中で外れた砲塔があったところです。はるか下の海底に、船に乗った人たちの時間が残っています。','The German battleship Bismarck sank in May 1941. An expedition found it in 1989. The large circles on the deck mark the places where turrets broke free as the ship sank. Far below the surface, the deck still bears traces of the lives once lived here.'],
+      note:["大西洋で、イギリスに物を運ぶ船の通り道をふさぐ役目をもっていました。","Bismarck set out to interrupt the flow of supplies to Britain across the Atlantic."],
+      serviceUrl:"https://www.german-navy.de/kriegsmarine/ships/battleships/bismarck/index.html",
+      story:["船体はまっすぐに立ち、かつて水面だった高さ近くまで、海底の泥に埋まっています。ドイツのビスマルクは1941年5月に沈み、1989年に調査隊が見つけました。甲板に見える大きな丸い跡は、沈む途中で外れた砲塔があったところです。","The hull stands upright, buried in mud almost up to its former waterline. The German battleship Bismarck sank in May 1941. An expedition found it in 1989. The large circles on the deck mark the places where turrets broke free as the ship sank."],
       url:'https://kbismarck.com/wreck.html'
     },
     {
       id:'mars', ja:'木造軍艦 マルス', en:'Mars', region:['バルト海・エーランド島沖','Baltic Sea · off Öland'],
       lat:57.5, lon:17.5, depth:75, length:null, year:1564,
-      note:['スウェーデンの大きな木造船。船首を失い、横になった船の後ろ側が残っています。','This large Swedish wooden ship lost its bow. Part of the hull, including the stern, rests on its side.'],
-      story:['1564年、デンマークとハンザ同盟の町リューベックの船団との戦いで沈みました。塩分の少ないバルト海では、木材が長く残ることがあります。2011年に見つかった板の重なりや骨組みから、昔の船大工の仕事が見えてきます。','Mars sank in 1564 in a battle with Denmark and the Hanseatic city of Lübeck. Wood can last a long time in the brackish Baltic. The planks and frames found in 2011 let us glimpse the work of shipwrights centuries ago.'],
+      note:["バルト海でスウェーデンの船をまとめた、木造の旗艦です。","The Swedish fleet took its orders from this wooden flagship in the Baltic Sea."],
+      serviceUrl:"https://www.gue.com/discovery-swedish-wreck-mars",
+      story:["スウェーデンの大きな木造船。船首を失い、横になった船の後ろ側が残っています。1564年、デンマークとハンザ同盟の町リューベックの船団との戦いで沈みました。塩分の少ないバルト海では、木材が長く残ることがあります。2011年に見つかった板の重なりや骨組みから、昔の船大工の仕事が見えてきます。","This large Swedish wooden ship lost its bow. Part of the hull, including the stern, rests on its side. Mars sank in 1564 in a battle with Denmark and the Hanseatic city of Lübeck. Wood can last a long time in the brackish Baltic. The planks and frames found in 2011 let us glimpse the work of shipwrights centuries ago."],
       url:'https://www.vrak.se/en/explore/dive-deep-among-the-wrecks/1500-talet/1564-mars'
     },
     {
       id:'blacksea', ja:'黒海の古代ギリシャ船', en:'Greek vessel of the Black Sea', region:['黒海・ブルガリア沖','Black Sea · off Bulgaria'],
       lat:42.5, lon:29.5, depth:2000, length:23, year:'ca. 400 BCE', yearLabel:['紀元前400年ごろ','ca. 400 BCE'],
-      note:['少なくとも約2,400年前の木造船。水深2,000 mをこえる海に残っていました。','At least 2,400 years old, this wooden ship survived at a depth of more than 2,000 m.'],
-      story:['黒海の深いところには、酸素がほとんどありません。そのため木が分解されにくく、帆柱や二枚のかじ、こぎ手の腰かけまで残りました。古代のつぼに描かれた船と見比べると、昔の絵と実物がつながります。','In this part of the deep Black Sea there is almost no oxygen, so wood decays very slowly. A mast, two steering oars and benches for rowers survived. The vessel resembles ships painted on ancient pottery, connecting the drawings to a real ship.'],
+      note:["古代のギリシャの商船と考えられます。黒海で何を運んでいたかは、まだわかりません。","This was probably a Greek trading vessel. What it carried across the Black Sea is still unknown."],
+      serviceUrl:"https://www.smithsonianmag.com/smart-news/oldest-intact-shipwreck-discovered-black-sea-180970622/",
+      story:["少なくとも約2,400年前の木造船。水深2,000 mをこえる海に残っていました。黒海の深いところには、酸素がほとんどありません。そのため木が分解されにくく、帆柱や二枚のかじ、こぎ手の腰かけまで残りました。古代のつぼに描かれた船と見比べると、昔の絵と実物がつながります。","At least 2,400 years old, this wooden ship survived at a depth of more than 2,000 m. In this part of the deep Black Sea there is almost no oxygen, so wood decays very slowly. A mast, two steering oars and benches for rowers survived. The vessel resembles ships painted on ancient pottery, connecting the drawings to a real ship."],
       url:'https://www.southampton.ac.uk/news/2018/10/oldest-intact-shipwreck-found.page'
     },
     {
       id:'antikythera', ja:'アンティキティラ島の沈船', en:'Antikythera shipwreck', region:['地中海・アンティキティラ島沖','Mediterranean · off Antikythera'],
       lat:35.9, lon:23.4, depth:50, length:null, year:'1st c. BCE', yearLabel:['紀元前1世紀','1st c. BCE'],
-      note:['古代の商船が運んでいたものを、海底に残る木の板と、つぼの模型から想像してみましょう。','Timbers and models of cargo jars offer clues to what an ancient merchant ship once carried.'],
-      story:['1900年、海綿をとるために潜った人たちが船の跡を見つけました。引き上げられた青銅のかたまりには、いくつもの歯車がありました。太陽や月の動きや、日食や月食の時期を知るための、とても古い計算機だったのです。','In 1900 sponge divers came across the wreck. A lump of bronze brought to the surface held a set of interlocking gears. It was an ancient calculator for tracking the Sun and Moon and predicting eclipses.'],
+      note:["青銅や大理石でできた像を、海をこえて運んでいました。","This merchant ship carried bronze and marble statues across the sea."],
+      serviceUrl:"https://antikythera.org.gr/welcome/",
+      story:["古代の商船が運んでいたものを、海底に残る木の板と、つぼの模型から想像してみましょう。1900年、海綿をとるために潜った人たちが船の跡を見つけました。引き上げられた青銅のかたまりには、いくつもの歯車がありました。太陽や月の動きや、日食や月食の時期を知るための、とても古い計算機だったのです。","Timbers and models of cargo jars offer clues to what an ancient merchant ship once carried. In 1900 sponge divers came across the wreck. A lump of bronze brought to the surface held a set of interlocking gears. It was an ancient calculator for tracking the Sun and Moon and predicting eclipses."],
       url:'https://www.whoi.edu/ocean-learning-hub/ocean-topics/ocean-human-lives/underwater-archaeology/antikythera-shipwreck/'
     }
   ];

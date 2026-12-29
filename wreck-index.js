@@ -46,8 +46,13 @@ for(const p of added){
  if(['med-roma','med-bande-nere','med-um-el-faroud','pac-furutaka','atl-monitor'].includes(p.id))p.surveyShape=true;
  p.damage??=conditions[p.id]||null;
  p.yearLabel??=[p.year+'年',String(p.year)];
- p.story??=['この海を行き交った人たちに思いを寄せながら、船の外からそっと見守りましょう。','Look quietly from outside and remember the people who crossed these waters.'];
  HistorySea.list.push(p);
+}
+// Short service records are also the lead note shown by guide, map and photo views.
+for (const p of HistorySea.list) {
+ if (!p.note?.[0] || !p.note[1] || !p.story?.[0] || !p.story[1]) throw Error("Missing ship text "+p.id);
+ p.service = p.note;
+ p.serviceUrl ??= p.url;
 }
 const tag=(p,i)=>country[p.country][i]+' · '+ship[p.ship][i];
 const unknown=['不明','Unknown'];
@@ -65,5 +70,16 @@ for(const p of HistorySea.list){
  const localYaw=p.id==='yamato'?-.058:p.id==='britannic'?Math.PI-.055:p.id==='north-lusitania'||p.id==='atl-u352'?Math.PI:0;
  p.frameNorth=(azimuth-270)*Math.PI/180-.21+localYaw;
 }
-window.WreckIndex={ship,country,tag,stance,length,terms,position,model,limits,first:HistorySea.list.slice(0,11+original.length)};
+const readings={
+ 天皇:'てんのう',召:'め',艦:'かん',切手:'きって',行動:'こうどう',旗艦:'きかん',木造:'もくぞう',
+ 大理石:'だいりせき',像:'ぞう',青葉:'あおば',衣笠:'きぬがさ',安全:'あんぜん',出航:'しゅっこう',
+ 燃料:'ねんりょう',設計:'せっけい',肥料:'ひりょう',金属:'きんぞく',千人:'せんにん',
+ 品物:'しなもの',大型船:'おおがたせん',豆:'まめ',訓練:'くんれん',出発:'しゅっぱつ',硝石:'しょうせき',
+ 水上飛行機:'すいじょうひこうき',大洋艦隊:'たいようかんたい',艦隊:'かんたい',売:'う',参加:'さんか',
+ 本土:'ほんど',司令部:'しれいぶ',滑走路:'かっそうろ',基地:'きち',飛行場:'ひこうじょう',
+ 大統領:'だいとうりょう',中南米:'ちゅうなんべい',会社:'かいしゃ',用意:'ようい',銀:'ぎん',
+ 隊長:'たいちょう',今度:'こんど',探検:'たんけん',首都:'しゅと',部品:'ぶひん',船室:'せんしつ',
+ 新鮮:'しんせん',宇宙飛行士:'うちゅうひこうし',飛行:'ひこう'
+};
+window.WreckIndex={ship,country,tag,stance,length,terms,position,model,limits,readings,first:HistorySea.list.slice(0,11+original.length)};
 })();

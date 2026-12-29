@@ -1,6 +1,7 @@
 MIT License
 
 Copyright (c) 2026 Puka and the Seven Seas contributors
+Copyright (c) 2026 Uraga Simulator (hull profiles, marks and AIS logic)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -21,6 +22,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 This license applies to original program code. Separate notices cover:
+- Uraga Simulator, MIT, https://github.com/uraga-sim-dev/uraga-simulator
+  See MARINE.md for the ship references, mark coordinates and adaptations.
+  On departure, the game can display a snapshot from Open Waters AIS.
+  Data: AISHub contributors (https://www.aishub.net/terms).
+  Contains information from the Open Waters AIS volunteer database
+  (https://openwaters.io/ais/), available under the Open Database License
+  (ODbL) 1.0 (https://opendatacommons.org/licenses/odbl/1-0/).
+  No live vessel data is bundled. See https://openwaters.io/ais/faq/license/.
 - Three.js r160 (MIT, vendor/LICENSE-THREE.txt)
 - Zen Maru Gothic Black (SIL OFL 1.1, vendor/OFL.txt)
 - GEBCO Compilation Group (2025) GEBCO 2025 Grid,

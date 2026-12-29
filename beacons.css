@@ -1,33 +1,83 @@
-/* Quiet bearing signs. Keep the photo canvas free of markers. */
-#distant,.landingFrame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#hud #speed{padding:2px;opacity:.78}
-#hud #speed:hover,#hud #speed:focus-within{opacity:1}
-#hud #speed button{font-size:13px;padding:6px 13px}
-#hud #speed .on{background:#89e1e4c9}
-.beacon{position:absolute;width:0;height:0;color:#f5fffe;transition:opacity .38s;animation:incoming .4s both ease-out;--span:95px;--tint:#86fff1}
-@keyframes incoming{from{opacity:0}}
-#distant .beacon .shadow{position:absolute;left:0;bottom:0;display:flex;flex-direction:column;justify-content:flex-end;gap:0;transform:translateX(-50%);background:none;border-radius:20px;min-width:100px}
-#distant .shadow svg{width:var(--span);height:auto;overflow:visible;fill:#062940b5;stroke:#d5ffffc4;stroke-width:1;stroke-linejoin:round;filter:drop-shadow(0 4px 7px #0b25485c);transition:width .12s}
-#distant .shadow i{width:10px;height:10px;transform:rotate(45deg);border:2px solid #f1ffff;background:var(--tint);box-shadow:0 0 0 4px #0c496882,0 0 18px var(--tint);border-radius:3px;margin:6px auto 10px}
-#distant .shadow span{font:700 12px/1.35 system-ui,sans-serif;letter-spacing:.025em;color:#f7ffff;padding:5px 12px;white-space:nowrap;border:1px solid #cbfdff70;border-radius:20px;background:#052c46dd;box-shadow:0 2px 8px #02203535}
-#distant .beaconText,#distant .routes{display:none;position:absolute;top:4px;left:0;transform:translateX(-50%);text-align:center;width:max-content;max-width:245px}
-#distant .beaconText{border-radius:14px;background:#03283ee3;border:1px solid #acfffb66;padding:6px 14px}
-#distant .beaconText b{font:900 17px/1.45 maru,sans-serif;display:block;max-width:215px;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
-#distant .beaconText small{display:none;font-size:12px;line-height:1.45;color:#c2f2f7;max-width:218px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#distant .beaconDetail .beaconText small{display:block}
-#distant .beaconClose .beaconText,#distant .beacon:hover .beaconText,#distant .beacon:focus-within .beaconText{display:block}
-#distant .routes{pointer-events:auto;gap:5px;top:0;padding-top:7px}
-#distant .beaconClose .routes,#distant .beacon:hover .routes,#distant .beacon:focus-within .routes{padding-top:50px}
-#distant .beaconDetail .routes{padding-top:67px}
-#distant .beaconFirst .routes,#distant .beacon:hover .routes,#distant .beaconLock .routes,#distant .beacon:focus-within .routes{display:flex}
-#distant .routes button{font-size:13px;padding:7px 13px;white-space:nowrap;background:#072a43de;border:1px solid #b5eeff7d;color:#fff;border-radius:22px;box-shadow:0 2px 8px #00244145}
-#distant .routes .diveTo{color:#042a40;background:#91f4dc;border-color:#d2ffff}
-#distant .beaconLock .routes .diveTo{background:#ffe2a0}
-#hud #distant .leaving :is(button,.routes){pointer-events:none}
-#label{max-width:min(344px,82vw)}
-#label small{line-height:1.4;overflow-wrap:anywhere}
-#hud .nearLandmark{position:absolute;top:14%;left:50%;transform:translateX(-50%);display:block;border-radius:18px;text-align:center;background:#04243dd4;color:#fff;border:1px solid #b7ffff61;padding:9px 18px;max-width:36vw;animation:incoming .5s}
-.nearLandmark b{display:block;font:900 17px/1.5 maru,sans-serif;color:#98f2de}
-.nearLandmark span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;line-height:1.6}
-@media(max-width:760px){#hud .nearLandmark{top:26%;max-width:60vw}#distant .beaconText b{font-size:14px}#distant .routes button{font-size:12px;padding:6px 8px}}
-@media(max-height:520px){#hud .nearLandmark{top:17%;max-width:40vw;padding:4px 10px}.nearLandmark b{font-size:13px}.nearLandmark span{font-size:11px}}
+/* Give the open water the full screen. Reveal controls only on request. */
+.landingFrame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+body.active #shade{background:none}
+#hud{--edge:clamp(12px,1.8vw,28px)}
+#swimReadout{
+ position:absolute;left:var(--edge);top:var(--edge);display:flex;align-items:center;
+ max-width:calc(100% - var(--edge)*2);gap:0;border-radius:18px;padding:6px 0;
+ background:#052d46cd;border:1px solid #d7fbff47;box-shadow:0 2px 10px #0527361c;
+}
+#hud #place{position:static;padding:3px 15px;gap:8px;min-width:0;max-width:min(36vw,360px);border-radius:14px}
+#hud #place:hover{background:none;transform:none;color:#aefff1}
+#hud #place strong{font-size:17px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#hud #place svg{font-size:15px}
+#swimReadout :is(#depth,#swimStats){
+ position:static;flex:none;display:flex;flex-direction:row;align-items:baseline;gap:6px;
+ border-left:1px solid #ceecff51;padding:0 15px;white-space:nowrap
+}
+#swimReadout #depth .meter,#swimReadout #swimStats .meter{font:700 13px/1.3 maru,sans-serif;color:#90ede4;letter-spacing:0;display:block}
+#swimReadout #depth strong,#swimReadout #velocity{font:700 18px/1.4 'Segoe UI',sans-serif;font-variant-numeric:tabular-nums;letter-spacing:0;color:#fff;text-shadow:none}
+#swimReadout #number{min-width:5.7ch;text-align:right}
+#swimReadout #velocity{min-width:10.8ch;text-align:right}
+#hud #swimStats{height:auto;border-radius:0 13px 13px 0;align-items:center}
+#hud #swimStats:hover{background:#64f7ef18;transform:none}
+#gear{display:grid;place-items:center;background:#7ff3dd;color:#073647;border-radius:6px;min-width:20px;height:21px;font:800 14px/1 'Segoe UI',sans-serif}
+.chooseMemory{display:grid;align-content:center;justify-items:center;height:100%;gap:18px;color:#d3fafb}
+.chooseMemory svg{width:48px;height:48px;color:var(--surf)}
+#swimReadout #depth .unit{font:700 16px 'Segoe UI',sans-serif;margin:0}
+body.active #tools{top:clamp(12px,1.8vw,28px);right:clamp(12px,1.8vw,28px)}
+#hud #compass{top:var(--edge);left:61%;width:20vw}
+#localInfo{position:absolute;left:var(--edge);top:calc(var(--edge) + 62px);display:flex;gap:6px;max-width:min(440px,92vw);flex-wrap:wrap}
+#localInfo #goal,#localInfo #historyRead{position:static}
+#localInfo button{font:700 14px/1.5 maru,sans-serif;padding:7px 12px;min-height:36px;gap:6px;border-radius:20px}
+#swimMenu{position:absolute;left:50%;bottom:var(--edge);transform:translateX(-50%);display:grid;justify-items:center;gap:10px;width:min(100% - 12px,570px)}
+#motionKeys{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+#hud #motionKeys :is(#diveKey,#reverseDive){position:static;transform:none;font-size:16px;padding:3px 13px;min-height:43px;min-width:0}
+#hud #motionKeys button:hover{background:#236282;color:white}
+#hud #speed{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:min(435px,calc(100vw - 24px));border-radius:18px;gap:2px}
+#hud #speed button{flex-direction:column;min-width:0;gap:3px;min-height:49px;padding:4px 1px;border-radius:14px;line-height:1}
+#hud #speed b{font:800 18px/1 'Segoe UI',sans-serif}
+#hud #speed small{font:600 11px/1.2 'Segoe UI',sans-serif}
+#hud #nav{position:static;transform:none;width:100%;justify-content:space-around}
+#hud #nav button{flex:1;min-width:0;padding:8px}
+#sighting{position:absolute;transform:translate(-50%,-100%);max-width:min(400px,88vw);border:1px solid #bfeef375;box-shadow:0 2px 10px #0527361c;
+ display:flex;gap:5px;align-items:center;padding:4px;z-index:1;background:#062c44dc;border-radius:24px}
+#sighting:after{content:'';position:absolute;left:var(--pin);top:100%;height:17px;width:1px;background:#defdfebe}
+#sighting #label{position:static;transform:none;gap:0;border-radius:21px;box-shadow:none;min-width:0;padding:3px 11px;line-height:1.3;min-height:35px}
+#sighting #label strong{font-size:16px}
+#sighting #label:before,#sighting #label:after{display:none}
+#sighting .circle{width:37px;height:37px;flex:none;font-size:14px;color:#06333f;background:var(--surf)}
+@media(max-width:980px){#hud #compass{display:none}}
+@media(max-width:760px){
+ #hud #place{padding:3px 10px;max-width:none}
+ #hud #place strong,#swimReadout #depth strong,#swimReadout #velocity{font-size:15px}
+ #swimReadout :is(#depth,#swimStats){padding:0 10px;gap:4px}
+ #swimReadout #depth .unit{font-size:13px}
+ #swimReadout #depth .meter,#swimReadout #swimStats .meter{font-size:12px}
+ #hud #nav button{font-size:13px;padding:7px 2px}
+ #hud #nav sup{display:none}
+ #hud #speed button{padding:3px 1px;font-size:14px}
+}
+@media(max-width:600px){
+ body.active #tools{top:70px}
+ #localInfo{top:119px}
+ #swimReadout :is(#depth,#swimStats){padding:0 8px}
+ #swimReadout #depth .meter,#swimReadout #swimStats .meter{display:none}
+ #swimReadout :is(#number,#velocity){min-width:0}
+ #hud #motionKeys :is(#diveKey,#reverseDive){font-size:14px;padding:3px 9px}
+ #motionKeys{gap:4px}
+ #hud #speed small{font-size:10px}
+ #gear{font-size:12px;min-width:17px;height:18px}
+}
+@media(max-width:388px){#hud #speed{grid-template-columns:repeat(3,minmax(0,1fr))}#hud #speed button{flex-direction:row;min-height:38px;gap:6px}}
+@media(max-width:365px){
+ #hud #place strong,#swimReadout #depth strong,#swimReadout #velocity{font-size:13px}
+ #hud #nav button{font-size:11px}
+}
+@media(max-height:450px){
+ #localInfo{max-width:62vw}
+ #hud #nav button{flex-direction:row;font-size:13px;padding:5px 2px}
+ #hud #nav button svg{font-size:16px}
+ #hud #nav sup{display:none}
+ #swimMenu{gap:5px}
+}

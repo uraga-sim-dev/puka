@@ -571,23 +571,7 @@ function make(key,site,U){
    }
  }
  function trench(){
-  const japan=site.id==='sea-japan',hue=japan?0x655463:site.id==='tonga'?0x315e77:0x455079;
-  for(let side of [-1,1]){
-   const path=(z,v)=>side*(8.45+6*v+2.15*sin(.25*z+side*.43)+.8*cos(.14*z)+1.35*sin(.48*z+1.2*v))+2*sin(z*.16);
-   sheet(124,47,(u,v)=>{
-     let z=5-49*u,h=16*v-1.35+v*2.8*sin(z*.4+side*3)+v*.69*cos(z*1.22);
-     let k=v*12+u*4+sin(z*.41+side*2)*.54;
-     return [path(z,v)+side*(.38*sin(k*6)+j(.24)),h+j(.18),z,hue,.66+.27*cos(k*6)+v*.46+R()*.22];
-   },false);
-   for(let i=0;i<107;i++){
-    const z=3-R()*39,v=R()**2*.83,h=v*13.9;
-    stone(pick([0x4c608c,0x374e7d,hue,0x60688e,0x30405d]),path(z,v)+j(.6),h,z,.65+R()*1.75,.34+R()**2*1.9,1+R()*2.8,j(.25),j(.18),-.13+j(.17));
-   }
-   for(let i=0;i<110;i++){
-    const z=2-26*R(),x=path(z,0)-side*R()*2,s=.05+R()**3*.9;
-    stone(pick([0x8f90a4,0x767694,hue]),x,.13*s,z,s*1.22,s*.72,s,j(.34),R()*3);
-   }
-  }
+  // The trench sides now come exclusively from the georeferenced grid.
   gravel(450,0,-8,7,12,[0x635e83,0xb8b6cd,0x867899]);
   const x=-3.7,z=-8.6;
   for(let a=0;a<4;a++){
@@ -605,7 +589,7 @@ function make(key,site,U){
   halo(0x77faff,x,1.04,z+.85,2.35,.6);
   stick(0xebbd6e,V(x,1.75,z),V(x,3.56,z),.033);
   disk(0xff9338,x,3.32,z,.11,.47);
-  note(x,3.54,z,'海底の観測機（想像図）','Example lander','自分で沈んで、海底で水のようすを調べる機械だよ。ここでは機械を大きく、両側の斜面を近くに描いたよ。','Landers sink on their own. This example is enlarged and the slopes are shown closer together.');
+  note(x,3.54,z,'海底の観測機（想像図）','Example lander','自分で沈んで、海底で水のようすを調べる機械だよ。観測機は見やすく大きく描いたよ。','Landers sink on their own. This example is enlarged.');
   cloud(520,[0x99d8ff,0xbbf4ff],0,0,-10,9,12,13,.045,-.024);
  }
  function fan(x,y,z,h,col){

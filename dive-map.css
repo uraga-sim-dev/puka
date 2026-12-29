@@ -1,0 +1,40 @@
+/* The map shares the play HUD's visibility and safe margins. */
+#diveMap{
+ position:absolute;right:max(var(--edge),env(safe-area-inset-right));bottom:max(var(--edge),env(safe-area-inset-bottom));
+ width:clamp(270px,23vw,356px);overflow:hidden;isolation:isolate;border:1px solid #a2f5f58a;
+ border-radius:18px;background:#04283eef;box-shadow:0 4px 16px #001d354d;
+}
+#diveMap[hidden]{display:none!important}
+#diveMap .currentSea{white-space:nowrap;text-overflow:ellipsis;overflow:hidden;padding:6px 10px;color:#eeffff;font:700 clamp(12px,1.14vw,16px)/1.25 maru,sans-serif;text-align:left;border-bottom:1px solid #9bffff42}
+#diveMap .currentSea::before{content:"";display:inline-block;height:.58em;width:.58em;margin-right:.6em;border-radius:50%;background:#ffdc66;vertical-align:middle}
+#diveMap canvas{width:100%;height:auto;display:block;aspect-ratio:1.55;pointer-events:none}
+#diveMap .zoomRow{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-top:1px solid #beeafe33}
+#diveMap button{
+ min-height:43px;border-radius:5px 5px 5px 14px;letter-spacing:.03em;
+ font:700 16px/1.13 maru,sans-serif;background:#11526b;color:#fff;gap:7px;
+}
+#diveMap button+button{border-radius:5px 5px 14px 5px}
+#diveMap button:not(:disabled):is(:hover,:focus-visible){background:#1f7892;transform:none;outline-offset:-3px}
+#diveMap button svg{width:17px;height:17px;color:#86ffeb}
+#diveMap rt{color:#b8f8ef;font-size:11px}
+@media(max-width:1010px),(max-height:600px){
+ #diveMap{width:235px;border-radius:14px}
+ #diveMap button{font-size:15px;gap:4px}
+}
+@media(max-width:1010px){
+ #hud #controls:not([hidden])~#diveMap{bottom:calc(var(--edge) + var(--menu-height,162px) + 8px)}
+}
+@media(max-width:600px),(max-height:465px){
+ #diveMap{width:min(203px,54vw)}
+ #diveMap canvas{aspect-ratio:1.64}
+ #diveMap .zoomRow{padding:3px;gap:3px}
+ #diveMap button{min-height:40px;gap:1px}
+ #diveMap button svg{height:14px;width:14px}
+}
+@media(max-height:465px){
+ #hud #controls:not([hidden])~#diveMap{width:142px}
+ #hud #controls:not([hidden])~#diveMap button svg{display:none}
+}
+@media(max-height:575px) and (max-width:460px),(max-height:325px){
+ #hud #controls:not([hidden])~#diveMap canvas{aspect-ratio:2.34}
+}

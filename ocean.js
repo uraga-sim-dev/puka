@@ -21,13 +21,15 @@ const palettes={
  preserved:[0x031e33,0x073949,0x5aafbc,0x8d917f],
  volcano:[0x071329,0x115575,0x75dce5,0x655563],
  smokers:[0x06152f,0x075667,0x52c5df,0x635a79],
- hadal:[0x070f32,0x123d83,0x489aea,0x8095bf],
+ hadal:[0x113856,0x206dad,0x8ddbff,0xabbac7],
  palace:[0x151946,0x353986,0x95dfff,0x9389bd],
  bermuda:[0x073961,0x047fa4,0x69ffe9,0xffddab],
  hole:[0x032454,0x0c7195,0x8bffed,0xd6c58e],
  cave:[0x061533,0x075b79,0x81efff,0x92b7bb],
  midwater:[0x040d2b,0x0b3d77,0x52ccf7,0x555870],
- uraga:[0x063560,0x047eaa,0x66f4ec,0xead79e],
+ uraga:[0x073b50,0x127e92,0x8df4d5,0xbfba96],
+ ocean:[0x073163,0x0976a8,0x86f1f5,0xd5c6a5],
+ atlantic:[0x102e59,0x146795,0x88e2ef,0xb4bab1],
  med:[0x09275c,0x066aa7,0x64f1f4,0xf0d4a0],
  reef:[0x063e63,0x038eb0,0x78ffe3,0xffde96],
  polarN:[0x0b2b5b,0x1c80ae,0xb8fafa,0x9cb4ca],
@@ -38,7 +40,7 @@ const palettes={
  deep:[0x101b49,0x19529c,0x6eaff5,0x9b91ab],
  wreck:[0x0d294b,0x18577a,0x88bace,0xb09787],
  vent:[0x171a42,0x404586,0x9299e9,0xb37c6b],
- trench:[0x111747,0x244396,0x808bfb,0x747fa6],
+ trench:[0x123755,0x236fac,0x8adbff,0xadb8c8],
  myth:[0x262563,0x4652a9,0xe9aaff,0xefa07b]
 };
 const noise=()=>{
@@ -79,18 +81,24 @@ float pools(vec2 p){
 `;
 // RGBs in the water shaders are display referred.
 const waterColumn=common+`
-uniform float top;
+uniform float top,passage;
+uniform vec2 slide;
 vec3 column(){
  vec3 r=normalize(world-cameraPosition);
  float up=r.y;
- float depth=smoothstep(-.55,.48,up);
  vec3 col=mix(abyss,sea,smoothstep(-.66,.06,up));
  col=mix(col,foam*1.02,pow(smoothstep(-.12,.83,up),1.22)*.8);
+ // Keep a readable depth gradient in dark water without projecting surface
+ // waves or solar shafts into a trench.
+ if(deep>.5){
+   col+=vec3(.094,.18,.22)*shine*smoothstep(-.61,.76,up);
+   return col+.016*(texture2D(waterTex,gl_FragCoord.xy*.001953125).b-.5);
+ }
  vec3 sun=normalize(vec3(.26,.49,-1.));
  float l=max(0.,dot(sun,r));
  float glow=pow(l,7.)*.54+pow(l,32.)*.5+pow(l,180.)*.52;
- float sur=smoothstep(.09,.47,up)*(1.-deep);
- vec2 p=r.xz/(max(up,.05)+.045)*(.14+.025*top);
+ float sur=smoothstep(.05,.42,up)*(1.-deep)*exp(-top*.018);
+ vec2 p=(slide+cameraPosition.xz+r.xz*min(230.,top/max(up,.04)))*.037;
  vec2 wind=vec2(t*.013,0.);
  float distort=clouds(p*.85+wind)-.5;
  vec2 a=p+vec2(distort*.25,distort*.14);
@@ -100,22 +108,25 @@ vec3 column(){
  vec3 surface=mix(sea*.58,foam,clamp((m-.5)*1.5+.42*ca,0.,1.))+vec3(.67,1.,.97)*electric;
  float cracks=smoothstep(.39,.47,clouds(p*.5))*.3+smoothstep(.05,.3,ca)*.12;
  surface=mix(surface,foam*(.59+cracks+.24*distort),ice);
- col=mix(col,surface,sur*.88);
+ col=mix(col,surface,sur*.88*(1.-passage*.85));
  // Broad and fine light shafts projected from the wavering ceiling.
- vec2 rayUV=vec2((r.x-.26)*.63/(.75-up*.71),r.z*.26);
+ vec2 rayUV=vec2((r.x-.26)*.63/(.92-up*.48),r.z*.32)+(slide+cameraPosition.xz)*.002;
  float rays=clouds(rayUV+wind*.27)+.28*clouds(rayUV*4.-wind);
  rays=smoothstep(.46,.99,rays)*smoothstep(-.84,.46,up);
- col+=shine*(glow*vec3(.67,.97,.95)*(.43+sur*(.24+electric))+.5*vec3(.58,1.,.97)*rays);
+ col+=shine*(glow*vec3(.67,.97,.95)*(.32+sur*(.18+electric*.48*(1.-passage)))+.39*vec3(.58,1.,.97)*mix(rays,.48,passage*.88))*exp(-top*.006);
+ col=1.-max(vec3(0.),1.-min(col,vec3(.8)))*exp(-max(col-.8,0.)*4.6);
  col+=.016*(texture2D(waterTex,gl_FragCoord.xy*.001953125).b-.5);
  return col;
 }`;
 const skyFrag=waterColumn+`void main(){gl_FragColor=vec4(column(),1.);}`;
 const floorFrag=waterColumn+`
 uniform float preserved,explore;
+uniform float district,sediment;
+uniform sampler2D shadeMap;
+uniform vec2 shadeOrigin;
 uniform sampler2D patina;
 ${wreckBed}
 varying vec3 norm;
-uniform vec2 slide;
 void main(){
  vec2 p=world.xz+slide;
  float d=distance(world,cameraPosition);
@@ -128,7 +139,24 @@ void main(){
  float wide=clouds(p*.012)*.5+n*.48;
  float grain=(texture2D(waterTex,p*.12).b-.5);
  float wave=sin(9.9*(p.y*.53+p.x*.35)+18.*n+sin(1.5*p.x));
- float light=pools(p*.077)*.96+pools(p*.15)*.43;
+ float light=(pools(p*.077)*.96+pools(p*.15)*.43)*(1.-deep);
+ // Distinguish silt, glacial gravel and quiet, deep water without displacing
+ // the position or height of any terrain sample. Omit fine detail at speed.
+ if(sediment>.5){
+   float current=p.x*.54+p.y*.19+1.62*sin(.25*p.y+3.7*wide)+3.1*n;
+   if(sediment<1.5){
+     wide+=.086*sin(current);
+     wave=.41*sin(4.*current);
+     light*=.42;
+   }else if(sediment<2.5){
+     wave=grain+.22*sin(1.7*current);
+     light*=.3;
+   }else{
+     wave=.29*sin(current*1.3);
+     wide=.78*wide+.14;
+   }
+   wave*=(1.-smoothstep(9.,43.,d))*(1.-.97*passage);
+ }
  float slope=clamp(dot(normalize(norm),normalize(vec3(.43,.78,-.25))),0.,1.);
  vec3 base=mix(abyss*.9,sand*(.93+.14*wave+grain*.21),smoothstep(.04,.73,wide));
  base=mix(base,vec3(.07,.24,.29)*(.53+n),1.-smoothstep(.48,.92,normalize(norm).y));
@@ -140,11 +168,65 @@ void main(){
    float pool=exp(-.011*dot(p+vec2(0.,5.),p+vec2(0.,5.)));
    col=mix(vec3(.182,.248,.267),vec3(.457,.425,.357),pool)*(.51+.29*mud.r+.27*grit.r+.32*grit.g+.039*dune);
  }
- float fog=1.-exp(-.00245*d*d);
+ // Broad relief reads at cruising distances. Suppress subpixel detail.
+ float shoal=clouds(p*.0016)*.37+clouds(p*.007)*.33+clouds(p*.019)*.30;
+ vec3 rock=mix(abyss*.73,sea*.54+foam*.14,smoothstep(.15,.73,shoal));
+ float beds=smoothstep(.35,.65,shoal+.08*(n-.5));
+ vec3 distant=mix(rock,sand*.91,beds*smoothstep(.72,.99,normalize(norm).y));
+ float ridge=sin(1.23*dot(p,vec2(.42,.74))+24.*clouds(p*.0037)+3.3*n);
+ distant*=.73+.48*n+.08*ridge*(1.-smoothstep(55.,120.,d))+.13*grain;
+ float relief=clamp(dot(normalize(norm),normalize(vec3(.84,.43,.34))),.05,1.);
+ col=mix(col,distant*(.57+1.08*relief),smoothstep(13.,58.,d));
+ if(district>.5){
+   // A soft footprint below the outcrops; all lookups use metre coordinates.
+   vec2 uv=(p-shadeOrigin)/192.+.5;
+   float shade=texture2D(shadeMap,uv).r*(1.-smoothstep(.36,.49,max(abs(uv.x-.5),abs(uv.y-.5))));
+   shade*=1.-smoothstep(29.,61.,d);
+   float stone=smoothstep(.405,.63,.82*shoal+.22*clouds(p*.029)+.07*shade);
+   float tint=clouds(p*.044+.05*n);
+   float lines=sin(p.y*17.+p.x*4.3+6.*tint+2.7*sin(p.x*1.27+p.y*.67));
+   float scallops=(.04*lines+.14*grain)*(1.-smoothstep(4.,27.,d));
+   vec3 powder=mix(sand*.75,sand*1.11,tint);
+   vec3 slate=mix(abyss*.65,sea*.44+vec3(.23,.22,.16),n);
+   float detail=(1.-smoothstep(14.,50.,d))*(1.-.97*passage);
+   if(district<1.5){
+     // Sheltered drifts between darker banks of coarse sand.
+     float shoals=smoothstep(.39,.72,tint*.38+shoal*.62+.09*grain*detail);
+     powder=mix(powder,vec3(.23,.39,.36),.63*shoals);
+     scallops+=.039*sin(p.x*2.7-p.y*5.+8.*n)*detail;
+   }else if(district<2.5){
+     // Pale, rippled reef sand with small patches of exposed limestone.
+     powder=mix(vec3(.94,.84,.61),vec3(1.,.99,.88),tint);
+     slate=mix(vec3(.23,.51,.48),vec3(.81,.67,.46),n);
+     stone*=.72;
+   }else{
+     // Illustrative sediment ribbons. The lighting is a broad, soft survey
+     // light, not surface caustics or a spotlight with a hard falloff.
+     float flow=p.x*.82+p.y*.42+6.*tint+2.*sin(.13*p.y+4.*shoal);
+     powder=mix(vec3(.48,.64,.76),vec3(.86,.84,.74),smoothstep(.24,.77,tint));
+     powder+=.027*sin(flow+4.*n)+.017*sin(5.*flow)*detail;
+     slate=mix(vec3(.19,.32,.49),vec3(.54,.60,.66),n);
+     stone*=.66;
+     scallops*=.62;
+   }
+   col=mix(powder,slate,stone*.85)*(.53+.56*relief+scallops*(1.-.97*passage));
+   col*=1.-shade*.43;
+   float sun=light*(district<1.5?.31:.56)*(1.-smoothstep(18.,74.,d))*(1.-shade)*(1.-passage*.94);
+   col+=vec3(.65,1.,.91)*sun;
+   if(district>2.5){
+     float spot=1.-smoothstep(7.,87.,d);
+     col*=mix(vec3(.65,.86,1.),vec3(1.08,1.14,1.11),spot);
+     col+=vec3(.044,.081,.109)*spot*(1.-shade);
+   }
+   float under=exp(-dot(world.xz,world.xz)*2.2)*exp(min(world.y,0.)*.43);
+   col*=1.-.63*under;
+ }
+ float vis=d/(1.+passage*6.);
+ float fog=1.-exp(-.0037*vis-.000019*vis*vis);
  vec3 ray=normalize(world-cameraPosition);
  vec3 mist=mix(abyss,sea,smoothstep(-.57,.08,ray.y));
  col=mix(col,mist,fog);
- if(d>16.)col=mix(col,column(),smoothstep(16.,43.,d));
+ if(vis>55.)col=mix(col,column(),smoothstep(55.,445.,vis));
  gl_FragColor=vec4(col,1.);
 }`;
 const vertex=`varying vec3 world,norm;void main(){norm=normal;world=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);}`;
@@ -160,28 +242,25 @@ function adaptiveBed(floor,N,atlas){
  pos.setUsage(T.DynamicDrawUsage);normal.setUsage(T.DynamicDrawUsage);g.index.setUsage(T.DynamicDrawUsage);
  for(let i=0;i<P;i++){
   const x=xyz[3*i],z=xyz[3*i+2],d=Math.hypot(x,z);
-  distance2[i]=d*d;bearing[i]=Math.atan2(x,-z);travel[i]=d*(64+1.6*d);
+  distance2[i]=d*d;bearing[i]=Math.atan2(x,-z);travel[i]=d;
   if(i<S){low[i]=Math.max(-32,Math.ceil(x));high[i]=Math.min(32,Math.floor(x));}
  }
  // One node ID corresponds to one geographic position, independently of LOD.
- let loc,alt,vertical,hist,stage,simulated,leaves,cursor,reads;
+ let loc,alt,north,simulated,mooring,leaves,cursor,reads;
  function sample(i){
   const offset=i*3+1;
   if(samples[i])return xyz[offset];
   samples[i]=1;
   let v=0;
   if(!simulated&&travel[i]>0){
-   const q=Nav.step(loc,bearing[i],travel[i]);
+   // A horizontal unit is a metre along the actual bearing from the float.
+   const q=Nav.step(loc,bearing[i]+north,travel[i]);
    reads++;
-   v=2.05*Math.asinh((Geo.elevation(q.lat,q.lon)-alt)/vertical);
-   if(stage){
-     // The illustrated diorama meets the surrounding relief at its rim.
-     // The unmodified relief is always available with G.
-     let d=Nav.clamp((Math.hypot((xyz[offset-1]+loc.x)*.89,xyz[offset+1]+loc.z+8)-14)/9,0,1);
-     v*=d*d*(3-2*d);
-    }else if(hist){
-    // Preserve the original level area beneath interpretive wreck models.
-    const s=Nav.clamp((Math.hypot((xyz[offset-1]+loc.x)*.8,xyz[offset+1]+loc.z+14)-12)/8,0,1);
+   v=Geo.elevation(q.lat,q.lon)-alt;
+   // The mooring inspection model needs a small seating area for the sinker.
+   // Keep the centre depth and the measured bed beyond the 12–24 m blend.
+   if(mooring){
+    const s=Nav.clamp((travel[i]-12)/12,0,1);
     v*=s*s*(3-2*s);
    }
   }
@@ -195,14 +274,14 @@ function adaptiveBed(floor,N,atlas){
    // Keep the original mesh at the float. Beyond the fully opaque fog the
    // corner elevations suffice. Deeper, smooth water tolerates wider cells.
    let split=r2<16 || (n>2&&r2<289) || (n>4&&r2<420);
-   if(!split&&!simulated&&r2<48*48){
+   if(!split&&!simulated&&r2<525*525){
     // Measure actual error at all four edge midpoints and across the original
     // diagonal. Coordinate weights matter because the lattice is nonlinear.
     const u=(xyz[mid*3]-xyz[a*3])/(xyz[c*3]-xyz[a*3]);
     const v=(xyz[mid*3+2]-xyz[a*3+2])/(xyz[b*3+2]-xyz[a*3+2]);
     const A=sample(a),B=sample(b),C=sample(c),D=sample(d);
     const estimate=u+v<=1?(1-u-v)*A+u*C+v*B:(u+v-1)*D+(1-u)*B+(1-v)*C;
-    const limit=(.0014+.000076*r2)*(alt< -1000?1.35:1);
+    const limit=.016+.0018*Math.sqrt(r2);
     split=Math.abs(sample(mid)-estimate)>limit ||
           Math.abs(sample(a+m)-(A+(C-A)*u))>limit ||
           Math.abs(sample(b+m)-(B+(D-B)*u))>limit ||
@@ -255,11 +334,11 @@ function adaptiveBed(floor,N,atlas){
   sample(mid);
   edge(mid,a,S,n);edge(mid,b,1,n);edge(mid,d,-S,n);edge(mid,c,-1,n);
  }
- return function rebuild(center,mode,theme){
-  stage=!!theme&&!['channel','kerama','midwater','preserved'].includes(theme);
-  loc=center;hist=mode==='wreck';simulated=mode==='river'||mode==='lake'||mode==='myth';
+ return function rebuild(center,mode,kind,frameNorth,theme){
+  loc=center;north=frameNorth;
+  mooring=theme==='mooring';
+  simulated=kind!=='grid';
   alt=Geo.elevation(loc.lat,loc.lon);
-  vertical=Math.max(15,Math.sqrt(Math.abs(alt))*2.35);
   leaves=cursor=0;reads=1;marked.fill(0);samples.fill(0);
   for(let z=0;z<N;z+=8)for(let x=0;x<N;x+=8)refine(z*S+x,8);
   for(let i=0;i<leaves;i++)stitch(first[i],sizes[i]);
@@ -274,13 +353,48 @@ function adaptiveBed(floor,N,atlas){
   floor.userData.terrainSamples=reads;
  };
 }
+// During a fast crossing the near grid can pass beneath Puka in a fraction
+// of a second. Extend its edges out to 3.4 km with coarser geographic samples.
+// Both LODs use actual metre offsets, even when the gear changes mid-turn.
+function distantBed(scene,floor){
+ const segments=30,rows=17,columns=segments*4,geo=new T.BufferGeometry();
+ const coords=new T.BufferAttribute(new Float32Array((rows+1)*columns*3),3);
+ const indices=[],nodes=[];
+ for(let j=0;j<=rows;j++)for(let i=0;i<columns;i++){
+  const side=Math.floor(i/segments),s=i%segments/segments*2-1;
+  const r=640+68*j+5.6*j*j;
+  const x=[s,1,-s,-1][side]*r,z=[-1,s,1,-s][side]*r;
+  const k=j*columns+i,b=j*columns+(i+1)%columns;
+  coords.setXYZ(k,x,0,z);
+  nodes.push([Math.atan2(x,-z),Math.hypot(x,z)]);
+  if(j<rows)indices.push(k,b,k+columns,b,b+columns,k+columns);
+ }
+ geo.setAttribute('position',coords);geo.setIndex(indices);
+ const ring=new T.Mesh(geo,floor.material);
+ ring.name='OuterBathymetry';ring.frustumCulled=false;ring.visible=false;scene.add(ring);
+ return function extend(show,loc,north,reset){
+  if(!show){ring.visible=false;return;}
+  ring.position.y=floor.position.y;
+  if(!ring.visible||reset){
+   const a=floor.userData.centerElevation;
+   for(let k=0;k<nodes.length;k++){
+    const [heading,r]=nodes[k],p=Nav.step(loc,north+heading,r);
+    const y=Math.min(-.25,Geo.elevation(p.lat,p.lon));
+    coords.setY(k,y-a);
+   }
+   coords.needsUpdate=true;geo.computeVertexNormals();
+  }
+  ring.visible=true;
+ };
+}
 function ocean(scene){
  const U={};for(let [k,v] of Object.entries({waterTex:noise(),preserved:0,patina:null,explore:0,t:0,shine:1,ice:0,deep:0,top:1,slide:new T.Vector2(),sightLine:new T.Vector4(0,0,0,0),sea:null,foam:null,abyss:null,sand:null})) U[k]={value:v};
- const sky=new T.Mesh(new T.SphereGeometry(160,36,24),new T.ShaderMaterial({uniforms:U,vertexShader:vertex,fragmentShader:skyFrag,side:T.BackSide,depthWrite:false}));
+ U.passage={value:0};U.district={value:0};U.sediment={value:0};U.shadeMap={value:null};U.shadeOrigin={value:new T.Vector2()};
+ const sky=new T.Mesh(new T.SphereGeometry(980,36,24),new T.ShaderMaterial({uniforms:U,vertexShader:vertex,fragmentShader:skyFrag,side:T.BackSide,depthWrite:false}));
  sky.renderOrder=-50;scene.add(sky);
  // Nonlinear spacing puts most triangles within 15 scene units of the player.
  const N=120,g=new T.PlaneGeometry(2,2,N,N);g.rotateX(-Math.PI/2);
- const pos=g.attributes.position,expand=x=>x*(9+85*x*x);
+ const pos=g.attributes.position,expand=x=>x*(12+112*x*x+516*x**4);
  for(let i=0;i<pos.count;i++)pos.setXYZ(i,expand(pos.getX(i)),0,expand(pos.getZ(i)));
  const floor=new T.Mesh(g,new T.ShaderMaterial({uniforms:U,vertexShader:vertex,fragmentShader:floorFrag,side:T.DoubleSide}));
  floor.name='Seabed';floor.frustumCulled=false;scene.add(floor);
@@ -300,53 +414,77 @@ function ocean(scene){
    a=(1.-smoothstep(7.,19.,-center.z))*smoothstep(.8,3.,-center.z)*(.08+.55*seed);
   }`,fragmentShader:`varying float a;void main(){float x=distance(gl_PointCoord,vec2(.5));gl_FragColor=vec4(.6,.94,1.,a*(1.-smoothstep(.02,.49,x)));}`
  }));dust.frustumCulled=false;scene.add(dust);
+ const flecks=new T.BufferGeometry(),seeds=new Float32Array(1380*3);
+ let seed=1903;
+ for(let i=0;i<seeds.length;i++)seeds[i]=(seed=Math.imul(seed,16807)>>>0)/4294967296;
+ flecks.setAttribute('position',new T.BufferAttribute(seeds,3));
+ const motes=new T.Points(flecks,new T.ShaderMaterial({
+  transparent:true,depthWrite:false,uniforms:{origin:{value:new T.Vector3()},t:U.t},
+  vertexShader:`uniform vec3 origin;uniform float t;varying float a;
+  void main(){
+   float span=position.x<.53?46.:143.;
+   vec3 p=mod(position.yzx*vec3(43.11,12.37,1.)*span-origin+vec3(.09*sin(t*.46+position.y*6.),.057*t,0.),span)-span*.5;
+   vec4 v=modelViewMatrix*vec4(p,1.);
+   float r=length(p);
+   gl_Position=projectionMatrix*v;
+   gl_PointSize=clamp((16.+position.z*53.)*span*.024/max(1.,-v.z),1.45,5.);
+   a=(1.-smoothstep(span*.23,span*.49,r))*smoothstep(2.,7.,r)*(.13+.46*position.y);
+  }`,
+  fragmentShader:`varying float a;void main(){
+    float r=length(gl_PointCoord-.5);
+    gl_FragColor=vec4(.76,.96,1.,a*(1.-smoothstep(.03,.5,r)));
+  }`
+ }));motes.frustumCulled=false;scene.add(motes);
  // Share far relief with instanced props so that each reef stays on its rock.
  const atlas=new Uint8Array(65*65),shelf=new T.DataTexture(atlas,65,65,T.RedFormat);
  shelf.magFilter=shelf.minFilter=T.LinearFilter;
  U.shelf={value:shelf};
  const rebuild=adaptiveBed(floor,N,atlas);
+ const extend=distantBed(scene,floor);
  let area,style,offsetX=1e6,offsetZ=1e6;
- function shift(x,z,loc,bed,mode,force,theme=""){
+ function shift(x,z,loc,bed,mode,force,theme="",kind="grid",frameNorth=0){
   if(mode!==area||theme!==style){
-   style=theme;floor.visible=theme!=="midwater";area=mode;let pal=palettes[theme]||palettes[mode]||palettes.uraga;
+   style=theme;area=mode;let pal=palettes[theme]||palettes[mode]||palettes.uraga;
    ['abyss','sea','foam','sand'].forEach((k,i)=>U[k].value=new T.Color(pal[i]).convertLinearToSRGB());
    U.ice.value=mode.startsWith('polar')?1:0;
+   U.sediment.value=mode==='river'?1:mode==='lake'||U.ice.value?2:mode==='deep'||mode==='trench'?3:0;
    U.deep.value=['deep','vent','trench','wreck','myth'].includes(mode)?1:0;
    if(['volcano','smokers','midwater','hadal','palace'].includes(theme))U.deep.value=1;
    U.shine.value=1-(theme?.50:.76)*U.deep.value;
+   if(mode==='trench'||theme==='hadal')U.shine.value=.37;
    U.preserved.value=theme==='preserved'?1:0;
    U.explore.value=theme==='research'||theme==='smokers'?1:0;
    U.patina.value=U.preserved.value||U.explore.value?PukaWreck.relief():U.waterTex.value;
    if(U.preserved.value)U.shine.value=.49;
-   scene.fog=new T.FogExp2(pal[1],mode==='wreck'?.026:theme?.032:.041);
+   scene.fog=new T.FogExp2(pal[1],mode==='wreck'?.026:.013);
    force=true;
   }
-  // The grid is georeferenced at each vertex, including the centre.
-  // Re-use it between small movements. Colour and caustics never move a vertex.
-  const travelled=this.cache?Nav.dist(loc,this.cache):Infinity;
-  if(force||travelled>=2||((x!==offsetX||z!==offsetZ)&&performance.now()-(this.updated||0)>=90)){
-   offsetX=x;offsetZ=z;this.updated=performance.now();
-   this.cache={lat:loc.lat,lon:loc.lon};
-   rebuild(loc,area,theme);
+  // The centre and the depth readout refer to the same loaded grid. In a
+  // vertical dive only the transform changes. On a swim resample the grid.
+  const redraw=force||loc.lat!==offsetX||loc.lon!==offsetZ;
+  if(redraw){
+   offsetX=loc.lat;offsetZ=loc.lon;
+   rebuild(loc,area,kind,frameNorth,theme);
    shelf.needsUpdate=true;
   }
   U.slide.value.set(x,z);
   floor.position.y=-bed;
+  floor.visible=bed<910+U.passage.value*2300;
+  extend(kind==='grid'&&floor.visible&&U.passage.value>.065,loc,frameNorth,redraw);
  }
- let previousTime=0;
  return {U,shift,update(t,loc,x,z,fast,camera,comfort=false){
   sky.position.copy(camera.position);
-  // Integrate a slower clock to avoid a jump when comfort is toggled.
-  U.t.value+=Math.max(0,t-previousTime)*(comfort?.27:1);
-  previousTime=t;
-  U.top.value=Math.min(4,loc.depth/10);
+  U.t.value=t;
+  U.top.value=Math.max(.15,loc.depth-camera.position.y);
   dust.visible=!comfort;
-  dust.material.uniforms.s.value.set(x,-loc.depth*.6,z);
+  dust.material.uniforms.s.value.set(x,-loc.depth,z);
   dust.material.uniforms.scale.value=Math.min(1.45,innerHeight/800);
   part.setDrawRange(0,fast?110:num);
+  // Fixed points in a water volume provide parallax when both boundaries are
+  // out of sight. No billboard streaks, speed multiplier or camera-relative drift.
+  motes.material.uniforms.origin.value.set(x,-loc.depth,z);
  }};
 }
-// The instanced props read the same bathymetry in their vertex shader.
 const height=()=>0;
-window.Ocean={ocean,height,wreckBed};
+window.Ocean={ocean,height,wreckBed,waterColumn};
 })();

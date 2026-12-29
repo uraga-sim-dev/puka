@@ -16,27 +16,37 @@ function bubble(p,r,alpha=.45){
 }
 function puka(){
  let g=new T.Group(),milk=paint(0xf3fff9),shell=paint(0xffb320,.15,.29),teal=paint(0x026078),black=paint(0x0c2332,.42,.22),glass=paint(0x06233c,.55,.26),cyan=neon(0x8cfff3),gold=neon(0xffd854);
- add(g,ball,milk,0,0,-.02,.74,.59,.77);
+ const casing=add(g,ball,milk,0,0,-.02,.74,.59,.77);
  add(g,ball,shell,0,.035,-.12,.75,.59,.63);
  add(g,ball,milk,0,.015,.19,.727,.567,.563);
  add(g,ball,black,0,.018,.32,.67,.49,.476);
  add(g,ball,glass,0,.025,.37,.637,.459,.452);
- // A sleepy face on the rear display.
+ // The visor faces local +Z. The chase view sees the hatch on -Z.
+ const hatch=new T.Group();g.add(hatch);hatch.visible=false;
+ add(hatch,ball,teal,0,-.055,-.642,.427,.349,.157);
+ add(hatch,ball,milk,0,-.055,-.680,.397,.316,.148);
+ for(let s of [-1,0,1]){
+  add(hatch,ball,teal,s*.086,-.048,-.82+Math.abs(s)*.004,.018,.141,.012);
+ }
  const fins=[],eyes=[];
  for(let s of [-1,1]){
   let path=new T.CatmullRomCurve3([vec(-.10,.0,.03*s),vec(0,-.023,0),vec(.10,.0,-.03*s)]);
   let eye=add(g,new T.TubeGeometry(path,16,.026,8,false),cyan,.237*s,.107,.804);
   eye.rotation.y=s*.022;eyes.push(eye);
-  let f=new T.Group();g.add(f);f.position.set(s*.59,-.03,-.08);fins.push(f);
+  const f=new T.Group(),hinge=new T.Group(),flap=new T.Group();
+  g.add(f);f.position.set(s*.59,-.03,-.08);
+  f.add(hinge);hinge.position.x=s*.31;
+  hinge.add(flap);flap.position.x=-s*.31;
+  fins.push({f,hinge});
   let shape=new T.Shape();shape.moveTo(0,-.33);shape.lineTo(s*.93,.07);shape.quadraticCurveTo(s*1.04,.21,s*.84,.23);shape.lineTo(0,.22);shape.closePath();
-  let wing=add(f,new T.ExtrudeGeometry(shape,{depth:.08,bevelThickness:.034,bevelSize:.044,bevelSegments:4}),milk,0,.02,0);
+  let wing=add(flap,new T.ExtrudeGeometry(shape,{depth:.08,bevelThickness:.034,bevelSize:.044,bevelSegments:4}),milk,0,.02,0);
   wing.rotation.x=pi/2;
-  add(f,ball,shell,s*.87,-.02,.12,.168,.072,.19);
+  add(flap,ball,shell,s*.87,-.02,.12,.168,.072,.19);
   add(f,ball,teal,s*.31,-.024,.06,.22,.16,.38);
   add(f,tube,black,s*.31,-.024,.37,.142,.095,.142).rotation.x=pi/2;
   add(f,new T.TorusGeometry(.095,.018,10,32),cyan,s*.31,-.024,.425);
   add(f,ball,black,s*.31,-.024,.42,.068,.068,.032);
-  add(f,ball,gold,s*.923,-.02,.23,.045,.03,.05);
+  add(flap,ball,gold,s*.923,-.02,.23,.045,.03,.05);
   add(g,ball,teal,s*.42,-.436,0,.098,.11,.35);
  }
  add(g,tube,black,0,.6,-.08,.147,.09,.147);
@@ -45,8 +55,17 @@ function puka(){
  add(g,ball,gold,0,.895,-.03,.079,.073,.079);
  add(g,ball,teal,0,-.54,.114,.194,.084,.225);
  let shield=bubble(g,1.25,.18);shield.scale.set(1.78,1.08,1.09);
- g.userData.tick=(t,fast)=>{
-  fins.forEach((f,i)=>{f.rotation.y+=( (i?1:-1)*(fast?-.91:0)-f.rotation.y)*.13;f.rotation.z=(i?1:-1)*(.07+Math.sin(t*1.32)*.065);});
+ g.userData.tick=(t,fast,intro=false,dt=1/60)=>{
+  casing.scale.z=intro?.77:.704;
+  hatch.visible=!intro;
+  fins.forEach(({f,hinge},i)=>{
+   const side=i?1:-1;
+   // Preserve the title pose. Under way, ports and swept tips point aft.
+   f.scale.z=intro?1:-1;
+   // Sweep only the foil about its pylon. Both thrusters stay parallel.
+   hinge.rotation.y+=((fast?-side*.56:0)-hinge.rotation.y)*(1-Math.exp(-8.35*dt));
+   f.rotation.z=side*(.07+Math.sin(t*1.32)*.065);
+  });
   eyes.forEach(o=>o.scale.y=.99-.42*Math.max(0,Math.sin(t*1.25))**80);
   shield.material.uniforms.alpha.value=fast?.125:.055;
  };return g;
@@ -67,7 +86,7 @@ function memory(){
  g.userData.tick=t=>{g.rotation.y=t*.56;halo.rotation.y=t*.9;};return g;
 }
 function garden(mode,U){
- const root=new T.Group(),ice=mode.startsWith('polar'),deep=['trench','deep','vent','wreck'].includes(mode),warm=['reef','uraga','med','atlantic','ocean','myth'].includes(mode),wreck=mode==='wreck';
+ const root=new T.Group(),ice=mode.startsWith('polar'),deep=['trench','deep','vent','wreck'].includes(mode),warm=['reef','med','atlantic','ocean','myth'].includes(mode),wreck=mode==='wreck';
  let seed=mode==='uraga'?991:mode.split('').reduce((n,c)=>n*13+c.charCodeAt(0),23);const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),pick=a=>a[Math.floor(rnd()*a.length)];
  let base;
  const batches=[],temp=new T.Object3D();
@@ -86,7 +105,14 @@ function garden(mode,U){
       shader.vertexShader='attribute vec2 aBase;uniform sampler2D shelf;\n'+gl+shader.vertexShader.replace('#include <project_vertex>',`
         vec4 local=instanceMatrix*vec4(transformed,1.);
         vec2 cell=aBase-slide;
-        local.xz-=56.*floor((cell+28.)/56.);
+        vec2 tile=floor((cell+28.)/56.);
+        local.xz-=56.*tile;
+        vec2 delta=cell-56.*tile;
+        float edge=1.-smoothstep(19.,27.9,max(abs(delta.x),abs(delta.y)));
+        float spread=.60+.40*cos(dot(aBase-56.*tile,vec2(.131,.075)));
+        float growth=edge*(.46+.54*spread);
+        local.xz=mix(aBase-56.*tile,local.xz,growth);
+        local.y*=growth;
         vec2 uvBed=(mod(cell+28.,56.)+4.5)/65.;
         if(instanceMatrix[3].y<13.)local.y+=(texture2D(shelf,uvBed).r*255.-128.)/6.;
         #ifdef USE_COLOR
@@ -171,6 +197,7 @@ function garden(mode,U){
  }
  const colors=deep?[0x494468,0x384563,0x665069]:ice?[0x5f8aa5,0x698794,0x697999]:[0x42635a,0x2d5d60,0x70775c,0x366767,0x5c7d6f];
  function outcrop(x,z,w,h,near){
+  if(mode==='uraga')h*=.29;
   base=[x,z];
   let y=wreck?0:Ocean.height(x,z);
   stone(pick(colors),x,y-.26*h,z,w,h,w*.76,.19*rnd(),rnd()*5);
@@ -181,6 +208,7 @@ function garden(mode,U){
   }
   if(ice||deep)return;
   for(let i=0;i<8;i++){
+   if(mode==='uraga'&&i>=2)break;
    let a=i*2.4,r=rnd()*.93,xx=x+Math.sin(a)*w*r,zz=z+Math.cos(a)*w*r*.78,yy=y+h*(Math.sqrt(1-r*r)-.34);
    let s=Math.min(w,1.15)*(.45+rnd()*.95);
    if(warm&&i%4!==1)pick([fan,tubeSponge,fan,table])(xx,yy,zz,s);else fronds(xx,yy,zz,s*(mode==='reef'?1.3:1.82));
@@ -195,8 +223,8 @@ function garden(mode,U){
  for(let i=0;i<52;i++){
   let x=rnd()*62-31,z=rnd()*62-31;
   if(Math.abs(x)<9&&Math.abs(z)<14||wreck&&Math.abs(x)<15&&Math.abs(z)<24)continue;
-  let size=1.2+rnd()*3.8;
-  outcrop(x,z,size,size*(.41+rnd()*1.46),i<22&&!wreck);
+  let size=.62+rnd()*2.3;
+  outcrop(x,z,size,size*(.23+rnd()*.66),i<22&&!wreck);
  }
  base=null;
  for(let i=0;i<510;i++){
@@ -227,6 +255,59 @@ function garden(mode,U){
   }
  }
  batches.forEach(fn=>fn());
+ // Mid-distance stones sit on fixed metre cells outside the detailed garden.
+ // Rebase the local origin at cell boundaries, without scrolling the rocks.
+ if(!wreck){
+  const material=new T.MeshLambertMaterial();
+  // Match the water tint of the sediment behind the rocks at grazing angles.
+  material.onBeforeCompile=s=>{
+   s.uniforms.bottomTint=U.abyss;s.uniforms.waterTint=U.sea;
+   s.fragmentShader='uniform vec3 bottomTint,waterTint;\n'+s.fragmentShader.replace('#include <fog_fragment>',`
+    float d=length(vViewPosition);
+    float up=-(vec4(normalize(vViewPosition),0.)*viewMatrix).y;
+    vec3 tint=mix(bottomTint,waterTint,smoothstep(-.57,.08,up));
+    float farBlend=smoothstep(57.,94.,d);
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,tint,1.-exp(-.004*d-.000019*d*d));
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,mix(waterTint*.55,bottomTint,.48),farBlend*.23);
+   `);
+  };
+  const rocks=new T.InstancedMesh(stoneG,material,19*19*3);
+  rocks.frustumCulled=false;rocks.name='Outcrops';root.add(rocks);
+  const rgb=new T.Color();
+  let cellX,cellZ,revision,anchor;
+  root.userData.place=(loc,ground,kind,north)=>{
+   rocks.visible=kind==='grid';
+   if(!rocks.visible)return;
+   const size=12,X=Math.floor(loc.x/size),Z=Math.floor(loc.z/size);
+   rocks.position.y=ground;
+   if(anchor===loc&&X===cellX&&Z===cellZ&&revision===Terrain.version)return;
+   cellX=X;cellZ=Z;revision=Terrain.version;anchor=loc;
+   // The parent is offset by -x,-bed,-z. Instance y uses negative depth.
+   let count=0;
+   for(let i=X-9;i<=X+9;i++)for(let k=Z-9;k<=Z+9;k++){
+    let h=Math.imul(i,1099129)^Math.imul(k,3133789)^971;
+    const random=()=>{h=Math.imul(h^(h>>>16),0x45d9f3b);return ((h^(h>>>16))>>>0)/4294967296};
+    const x=(i+random())*size,z=(k+random())*size;
+    const field=.48+.27*Math.cos(x*.075+z*.061)+.23*Math.sin(z*.114-x*.025);
+    if(field<random()*.96||Math.hypot(x,z)<16)continue;
+    const dx=x-loc.x,dz=z-loc.z;
+    const point=Nav.step(loc,Math.atan2(dx,-dz)+north,Math.hypot(dx,dz));
+    const baseY=Geo.elevation(point.lat,point.lon),az=random()*6.28;
+    if(baseY>-4)continue;
+    const radius=(1.4+3.7*random())*field,high=radius*(deep?.22:.36);
+    for(let j=0;j<3;j++){
+     const r=radius*(1-.3*j);
+     temp.position.set(x+Math.sin(az)*j*radius*.81,baseY-.17*high,z+Math.cos(az)*j*radius*.81);
+     temp.rotation.set(random()*.25,az+random(),.14*random());
+     temp.scale.set(r,high*(1-.24*j),r*.75);
+     temp.updateMatrix();rocks.setMatrixAt(count,temp.matrix);
+     rocks.setColorAt(count++,rgb.set(colors[Math.floor(random()*colors.length)]).multiplyScalar(.55+random()*.37));
+    }
+   }
+   rocks.count=count;rocks.instanceMatrix.needsUpdate=true;
+   if(rocks.instanceColor)rocks.instanceColor.needsUpdate=true;
+  };
+ }
  return root;
 }
 window.Models={garden,puka,memory,bubble,aura};

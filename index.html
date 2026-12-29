@@ -2,19 +2,24 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' data: blob: file:; font-src 'self' file:; connect-src 'none'; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' file:; style-src 'self' 'unsafe-inline' file:; img-src 'self' data: blob: file:; font-src 'self' file:; connect-src https://ais.openwaters.io; object-src 'none'; frame-src 'none'; worker-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <link rel="icon" href="data:,">
-<title>プカと7つの海 | Puka and the Seven Seas</title>
-<link rel="stylesheet" href="./style.css">
-<link rel="stylesheet" href="./survey.css">
-<link rel="stylesheet" href="./family.css">
-<link rel="stylesheet" href="./star-chart.css">
-<link rel="stylesheet" href="./atlas-panel.css">
-<link rel="stylesheet" href="./study.css">
-<link rel="stylesheet" href="./beacons.css">
-<link rel="stylesheet" href="./reading.css">
-<link rel="stylesheet" href="./first-dive.css">
+<title>プカと7つの海 | Puka and the Seven Seas · Alpha 0.2.0</title>
+<meta name="application-name" content="プカと7つの海">
+<meta name="puka-version" content="0.2.0-alpha.1">
+<meta name="theme-color" content="#063853">
+<link rel="stylesheet" href="./style.css?v=020a1">
+<link rel="stylesheet" href="./survey.css?v=020a1">
+<link rel="stylesheet" href="./family.css?v=020a1">
+<link rel="stylesheet" href="./star-chart.css?v=020a1">
+<link rel="stylesheet" href="./atlas-panel.css?v=020a1">
+<link rel="stylesheet" href="./study.css?v=020a1">
+<link rel="stylesheet" href="./beacons.css?v=020a1">
+<link rel="stylesheet" href="./reading.css?v=020a1">
+<link rel="stylesheet" href="./first-dive.css?v=020a1">
+<link rel="stylesheet" href="./dive-map.css?v=020a1">
+<link rel="stylesheet" href="./mobile.css?v=020a1">
 </head>
 <body>
 <canvas id="water" aria-label="プカと7つの海"></canvas>
@@ -53,72 +58,81 @@ msg.textContent=(document.documentElement.lang==='en'?'Check the game files and 
 <script src="vendor/three.min.js"></script>
 <script src="data/geo.js"></script>
 <script src="data/inland.js"></script>
-<script src="atlas.js"></script>
-<script src="life-fish.js"></script>
-<script src="life-bottom.js"></script>
-<script src="life-large.js"></script>
-<script src="life-soft.js"></script>
-<script src="life-reeffish.js"></script>
-<script src="life-benthos.js"></script>
-<script src="life-swimmers.js"></script>
-<script src="life-abyss.js"></script>
-<script src="life-inverts.js"></script>
-<script src="life-polar.js"></script>
-<script src="life-mediterranean.js"></script>
-<script src="life-atlantic.js"></script>
-<script src="life-ice-seas.js"></script>
+<script src="atlas.js?v=020a1"></script>
+<script src="life-fish.js?v=020a1"></script>
+<script src="life-bottom.js?v=020a1"></script>
+<script src="life-large.js?v=020a1"></script>
+<script src="life-soft.js?v=020a1"></script>
+<script src="life-reeffish.js?v=020a1"></script>
+<script src="life-benthos.js?v=020a1"></script>
+<script src="life-swimmers.js?v=020a1"></script>
+<script src="life-abyss.js?v=020a1"></script>
+<script src="life-inverts.js?v=020a1"></script>
+<script src="life-polar.js?v=020a1"></script>
+<script src="life-mediterranean.js?v=020a1"></script>
+<script src="life-atlantic.js?v=020a1"></script>
+<script src="life-ice-seas.js?v=020a1"></script>
 <script src="data/fresh-study.js"></script>
 <script src="data/reef-study.js"></script>
-<script src="life-specimens.js"></script>
-<script src="life-detail.js"></script>
-<script src="life-west.js"></script>
+<script src="life-specimens.js?v=020a1"></script>
+<script src="life-detail.js?v=020a1"></script>
+<script src="life-west.js?v=020a1"></script>
 <script src="data/verified-names.js"></script>
-<script src="fauna.js"></script>
+<script src="fauna.js?v=020a1"></script>
 <script src="data/guide-waters.js"></script>
-<script src="guide-pairs.js"></script>
-<script src="history.js"></script>
-<script src="wrecks-pacific.js"></script>
-<script src="wrecks-med.js"></script>
-<script src="wrecks-atlantic.js"></script>
-<script src="wrecks-core.js"></script>
-<script src="wrecks-fixes.js"></script>
-<script src="wrecks-deep.js"></script>
-<script src="wrecks-north.js"></script>
-<script src="wrecks-south.js"></script>
-<script src="wreck-index.js"></script>
-<script src="units.js"></script>
-<script src="navigation.js"></script>
+<script src="guide-pairs.js?v=020a1"></script>
+<script src="history.js?v=020a1"></script>
+<script src="wrecks-pacific.js?v=020a1"></script>
+<script src="wrecks-med.js?v=020a1"></script>
+<script src="wrecks-atlantic.js?v=020a1"></script>
+<script src="wrecks-core.js?v=020a1"></script>
+<script src="wrecks-fixes.js?v=020a1"></script>
+<script src="wrecks-deep.js?v=020a1"></script>
+<script src="wrecks-north.js?v=020a1"></script>
+<script src="wrecks-south.js?v=020a1"></script>
+<script src="wreck-index.js?v=020a1"></script>
+<script src="units.js?v=020a1"></script>
+<script src="navigation.js?v=020a1"></script>
 <script src="data/regions.js"></script>
 <script src="data/ids.js"></script>
-<script src="grid-codec.js"></script>
-<script src="cache.js"></script>
-<script src="terrain.js"></script>
-<script src="survey.js"></script>
-<script src="features-networks.js"></script>
-<script src="features-civil.js"></script>
-<script src="seas.js"></script>
-<script src="landmarks.js"></script>
+<script src="grid-codec.js?v=020a1"></script>
+<script src="cache.js?v=020a1"></script>
+<script src="terrain.js?v=020a1"></script>
+<script src="survey.js?v=020a1"></script>
+<script src="features-networks.js?v=020a1"></script>
+<script src="features-civil.js?v=020a1"></script>
+<script src="seas.js?v=020a1"></script>
+<script src="landmarks.js?v=020a1"></script>
 <script src="data/map-depth.js"></script>
-<script src="map-panel.js"></script>
+<script src="map-panel.js?v=020a1"></script>
 <script src="data/stars.js"></script>
-<script src="star-chart.js"></script>
-<script src="feature-models.js"></script>
-<script src="surface.js"></script>
-<script src="ocean.js"></script>
-<script src="models.js"></script>
-<script src="fieldnotes.js"></script>
-<script src="wonders.js"></script>
-<script src="heritage.js"></script>
-<script src="exhibits.js"></script>
-<script src="game.js"></script>
-<script src="globe.js"></script>
-<script src="audio.js"></script>
-<script src="specimen.js"></script>
-<script src="family.js"></script>
-<script src="beacons.js"></script>
-<script src="warp.js"></script>
-<script src="language.js"></script>
-<script src="data/readings.js"></script>
-<script src="reading.js"></script>
-<script src="ui.js"></script>
+<script src="star-chart.js?v=020a1"></script>
+<script src="feature-models.js?v=020a1"></script>
+<script src="data/fleet.js?v=020a1"></script>
+<script src="data/sea-areas.js?v=020a1"></script>
+<script src="surface-traffic.js?v=020a1"></script>
+<script src="marine-models.js?v=020a1"></script>
+<script src="surface.js?v=020a1"></script>
+<script src="ocean.js?v=020a1"></script>
+<script src="models.js?v=020a1"></script>
+<script src="relief-forms.js?v=020a1"></script>
+<script src="reef-forms.js?v=020a1"></script>
+<script src="dive-forms.js?v=020a1"></script>
+<script src="seascape.js?v=020a1"></script>
+<script src="fieldnotes.js?v=020a1"></script>
+<script src="wonders.js?v=020a1"></script>
+<script src="heritage.js?v=020a1"></script>
+<script src="exhibits.js?v=020a1"></script>
+<script src="dive-map.js?v=020a1"></script>
+<script src="game.js?v=020a1"></script>
+<script src="globe.js?v=020a1"></script>
+<script src="audio.js?v=020a1"></script>
+<script src="specimen.js?v=020a1"></script>
+<script src="family.js?v=020a1"></script>
+<script src="beacons.js?v=020a1"></script>
+<script src="warp.js?v=020a1"></script>
+<script src="language.js?v=020a1"></script>
+<script src="data/readings.js?v=020a1"></script>
+<script src="reading.js?v=020a1"></script>
+<script src="ui.js?v=020a1"></script>
 </body></html>

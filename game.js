@@ -5,19 +5,31 @@ const T=THREE, $=s=>document.getElementById(s), C=Nav.clamp, PI=Math.PI;
 const storeName='puka.local.lite.v3';
 function load(){try{return JSON.parse(localStorage.getItem(storeName))||{}}catch{return {}}}
 const state=Object.assign({lang:0,units:'metric',furigana:true,pos:null,seen:{},visits:{},collected:[],goal:'okinawa',back:null,
-  sound:true,volume:30,ambience:65,restMins:20,rest:true,speedLimit:18,fov:57,sensitivity:1,distance:5.5,vignette:0,comfort:true,labels:true,quality:1,reliefOnly:false},load());
+  miniMap:true,mapTrail:true,photoZoomStart:1,resumePosition:true,photoSmall:false,speedHourly:false,parentNotes:true,cameraLift:0,stableView:false,departAIS:false,
+  sound:true,volume:30,ambience:65,restMins:20,rest:true,fov:57,sensitivity:1,distance:2.6,vignette:0,comfort:true,labels:true,quality:1,reliefOnly:false},load());
+// Existing profiles also store the old default. Keep any custom boom length.
+if(!state.closeChase&&state.distance===5.5)state.distance=2.6;
+state.closeChase=true;
 const save=()=>{try{localStorage.setItem(storeName,JSON.stringify(state));return true;}catch{return false;}};
 const renderer=new T.WebGLRenderer({canvas:$('water'),antialias:true,alpha:false,powerPreference:'high-performance',preserveDrawingBuffer:false});
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.045,230),ocean=Ocean.ocean(scene),robot=Models.puka(),gem=Models.memory();
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(57,1,.055,5200),ocean=Ocean.ocean(scene),robot=Models.puka(),gem=Models.memory();
+robot.name='Puka';
+// Player-relative frame. The origin is the float, +X east, -Z north, +Y up.
+let swimYaw=0,swimPitch=0,viewYaw=0,viewPitch=0;
 scene.add(robot,gem);
-const surface=SurfaceLife.create(scene);
+const surface=SurfaceLife.create(scene,ocean.U);
+const scenery=Seascape.create(scene,ocean.U);
 const keys=new Set(),ui={},models=new Map(),gardens=new Map();
 let showcase,theme="",exhibit,base,loc,site,mode,depthInfo,garden,hull,smoke,targets=[],clock=0,lastT=0,lastSave=0,lastMove=0,oldDepth=0,refresh=true,look=0,acc=0;
 const recent=new Map();let round=0;
+// World metres per second. The numbers above cruise are game travel speeds.
+const speeds=Object.freeze([8,65,310,1700,3400,6800]);
 const run={state,ui,keys,renderer,scene,camera,playing:false,panel:'',photo:false,photoZoom:1,speed:0,auto:false,move:false,bearing:0,vertical:0,coast:false,
  get study(){return showcase||hull||(exhibit?.userData.notes?exhibit:null)},get loc(){return loc},get site(){return site},get info(){return depthInfo},get area(){return mode},get animals(){return targets},get time(){return clock},
- get level(){if(site?.story)return 0;const speed=this.speed===2?2:keys.has('ShiftLeft')||keys.has('ShiftRight')?1:this.speed;return state.comfort?Math.min(1,speed):speed},
- get fast(){return this.move&&this.level===2},
+ speeds,
+ get level(){if(site?.story)return 0;return keys.has('ShiftLeft')||keys.has('ShiftRight')?Math.max(1,this.speed):this.speed},
+ get nearShip(){return surface.close&&!loc.focus?surface.closest:null},
+ get fast(){return this.move&&this.level>=2},
  prepareAnimal(id){
    if(!models.has(id)){
     if(models.size>=12){
@@ -44,6 +56,7 @@ function seen(f){
 function play(){
  if(!run.playing){
    run.playing=true;state.pos=loc;visit();save();
+   SurfaceTraffic.depart(state.departAIS);
    ui.started?.();
  }
 }
@@ -66,20 +79,27 @@ function warp(p,focus=null,record=true){
  const ground=!old&&!focus&&p.feature&&!p.natural&&window.AreaDepth?.[p.id];
  if(ground)p={...p,depth:Math.max(1.3,ground-3.6),tilt:p.id==='net-faster'?-.33:-.21};
  loc=old?{lat:p.lat,lon:p.lon,depth:p.depth,heading:p.heading,tilt:p.tilt,site:p.site,focus:p.focus,x:p.x,z:p.z}:Nav.spawn(p,focus);
+ // A place's representative species isn't an explicit visit from the guide.
+ loc.visitAnimal=old?!!p.visitAnimal:!!(focus||p.id?.startsWith('habitat_'));
+ if(!loc.visitAnimal)loc.focus='';
  site=Nav.byId(loc.site);coverage={lat:loc.lat,lon:loc.lon};lastSafe=null;terrainVersion=-1;
  const loaded=Geo.preload(loc.lat,loc.lon);
  depthInfo=Nav.water(loc,site);loc.depth=C(loc.depth,1.3,depthInfo.bottom-1.25);
+ const benthicVisit=!old&&focus?.bed;
+ if(benthicVisit)loc.depth=Math.max(1.3,depthInfo.bottom-2.5);
  // A shallow provisional layer must not permanently truncate a saved dive.
  const target=loc,provisional=loc.depth;
  const wanted=old?p.depth:focus?C(focus.depth??p.depth??12,focus.min,focus.max):p.depth;
- if(!site?.story&&wanted>provisional)loaded.then(()=>{
+ if(!site?.story&&(benthicVisit||wanted>provisional))loaded.then(()=>{
   if(target!==loc||loc.depth!==provisional||loc.lat!==p.lat||loc.lon!==p.lon)return;
-  const bottom=Nav.water(loc,site).bottom;
-  loc.depth=C(wanted,1.3,Math.max(1.3,bottom-1.25));
+  depthInfo=Nav.water(loc,site);
+  const bottom=depthInfo.bottom;
+  loc.depth=benthicVisit?Math.max(1.3,bottom-2.5):C(wanted,1.3,Math.max(1.3,bottom-1.25));
   oldDepth=loc.depth;refresh=true;
-  if(run.playing){setupAnimals();save()}
+  if(run.playing){if(loc.depth!==provisional){encounter=null;updateObjects(true)}save()}
  });
  run.speed=0;stop();run.pausedDive=false;run.coast=false;oldDepth=loc.depth;
+ viewYaw=swimYaw=loc.heading;swimPitch=0;viewPitch=loc.tilt;
  refresh=true;lastMove=0;
  if(run.playing){state.pos=loc;visit();save();}
  updateObjects(true);
@@ -101,60 +121,64 @@ function gardenFor(area){
  return gardens.get(area);
 }
 function bedLevel(){
- const gap=Math.max(0,depthInfo.bottom-loc.depth);
- const bed=C(1.08+Math.log1p(gap)*.68,1.62,6.7);
- if(site?.story)return C(gap,2.9,9);
- if(!state.reliefOnly&&targets[0]?.f.bed)return Math.min(2.1,bed);
- if(!state.reliefOnly&&Math.hypot(loc.x,loc.z)<40){
-   if(site?.feature&&!site.natural)return Math.min(bed,2.55);
-   if(theme&&theme!=='midwater')return C(bed,2,3.6);
- }
- return bed;
+ return depthInfo.bottom-loc.depth;
 }
+// One encounter in a fixed patch of water. Swimming away must leave the
+// animal behind, even on a vertical dive or when crossing a biome boundary.
+let encounter=null;
 function setupAnimals(){
- targets.forEach(o=>scene.remove(o.mesh));targets=[];
- if(site?.story||site?.feature&&!site.natural&&!loc.focus)return;
- // Specimens are an explicit visit, never a random wildlife encounter.
- const specimen=loc.focus&&Fauna.specimens.find(x=>x.id===loc.focus);
- const f=(specimen?[specimen]:Fauna.regular).filter(x=>Nav.can(x,loc,loc.depth,mode));
- if(!f.length)return;
- const lead=loc.focus,month=new Date().getMonth()+1;
- // Candidates wait their turn even out of season. In-season, unseen and
- // depth-matched species move ahead a few turns, never to the exclusion of others.
+ const fresh=encounter?.origin!==loc||encounter.site!==loc.site;
+ const blocked=site?.story||site?.feature&&!site.natural&&!loc.focus;
+ const active=targets[0];
+ if(active){
+   const distance=Math.hypot(active.cx-loc.x,active.cz-loc.z,active.depth-loc.depth);
+   if(!fresh&&!blocked&&distance<48)return;
+   scene.remove(active.mesh);targets=[];
+ }
+ if(!fresh){
+   const travelled=Math.hypot(loc.x-encounter.x,loc.z-encounter.z,loc.depth-encounter.depth);
+   if(travelled<encounter.gap||clock<encounter.after)return;
+ }
+ encounter={origin:loc,site:loc.site,x:loc.x,z:loc.z,depth:loc.depth,gap:18,after:clock+2};
+ // Avoid replacing one animal with another during a rapid transit.
+ if(blocked||(!loc.focus&&(run.diving||run.mps>24)))return;
+ const requested=loc.focus&&Fauna.list.find(a=>a.id===loc.focus);
+ const month=new Date().getMonth()+1;
  const priority=a=>(recent.get(a.id)??0)-(state.seen[a.id]?0:5)-(a.months?.includes(month)?4:0)-
     (a.depth!=null&&Math.abs(a.depth-loc.depth)<Math.max(5,loc.depth*.16)?2:0);
- f.sort((a,b)=>Number(b.id===lead)-Number(a.id===lead)||priority(a)-priority(b));
- // Placed in distinct lanes. A new group appears beyond the previous pass.
- let places=[[2.48,1.78,-4.23],[-7.1,2.1,-11],[9.6,2.04,-11],[-4.4,.32,-5.6]];
- const count=lead||theme||f[0].bed?1:2;
- const chosen=f.slice(0,count).filter((a,i)=>!i||!a.bed);
- round+=1;
- chosen.forEach((a,i)=>{
-   recent.set(a.id,round);
-   if(!models.has(a.id)&&models.size>=12){
-    const old=[...models.keys()].find(k=>!chosen.some(a=>a.id===k));
-    disposeObject(models.get(old));models.delete(old);
-   }
-   if(!models.has(a.id))models.set(a.id,Fauna.make(a.id));
-   let mesh=models.get(a.id),[x,y,z]=places[i];
-   let size=C(Math.sqrt(a.size)*2.15,1,8.1)*(i===0?1.32:.94);
-   if(a.id==='turtle'&&!i)size=3.28;
-   if(!i&&size>4){z-=3.1;x-=.6;size=Math.min(8.1,size);}
-   if(i&&a.size>4){z-=4.3;y+=.89;x*=1.55;size*=.8;}
-   if(!i&&theme==='midwater'){x=.76;z+=1.25;size*=1.18;y=1.63;}
-   if(!i&&['hammerhead','clione','seahorse','lantern','manta'].includes(a.id))y=.41;
-   if(!i&&a.id==='hammerhead')y=1.33;
-   if(!i&&a.id==='seahorse'){y=2.06;z=-2.97;x=1.28;}
-   if(!i&&['amphipod','dubia','javaPod'].includes(a.id))y=-.36;
-   if(a.bed){x=1.54;y=0;z=-5.8;size=C(size,2.65,4.7)}
-   mesh.scale.setScalar(size);scene.add(mesh);
-   targets.push({f:a,mesh,i,x,y,z,size,ox:loc.x,oz:loc.z,angle:loc.heading,from:clock});
- });
+ // A guide visit brings one specimen close. Other encounters start out
+ // ahead, separated by stretches of open water. Never sample the specimen list.
+ const f=requested?[requested]:Fauna.regular.filter(a=>Nav.can(a,loc,loc.depth,mode)&&
+    (!a.bed||depthInfo.bottom-loc.depth<5&&Nav.can(a,loc,depthInfo.bottom,mode)));
+ if(!f.length)return;
+ f.sort((a,b)=>priority(a)-priority(b));
+ const a=f[0],side=round%2?-1:1;
+ const size=requested?C(Math.sqrt(a.size)*2.15,1.25,7):C(a.size,.55,13);
+ const dx=requested?1.45:side*(1.9+1.35*Math.sin(round*2.4));
+ const forward=requested?(a.bed?3.5:3.85):fresh?16:36;
+ const angle=loc.heading,c=Math.cos(angle),s=Math.sin(angle);
+ const cx=loc.x+dx*c+forward*s,cz=loc.z+dx*s-forward*c;
+ const where=Nav.step(loc,angle+(site?.frameNorth||0)+Math.atan2(dx,forward),Math.hypot(dx,forward));
+ const floor=depthInfo.kind==='grid'?-Geo.elevation(where.lat,where.lon):depthInfo.bottom;
+ if(!requested&&(floor<2.8||!a.bed&&floor-loc.depth<.7||a.bed&&!Nav.can(a,loc,floor,mode)))return;
+ const depth=a.bed?floor:C(loc.depth-.62,Math.max(.65,a.min),Math.min(a.max,floor-.65));
+ const specimen=!!requested&&!Nav.can(a,loc,depth,mode);
+ recent.set(a.id,++round);
+ encounter.gap=75+round*29%45;
+ encounter.after=clock+11;
+ if(!models.has(a.id)&&models.size>=12){
+   const old=models.keys().next().value;
+   disposeObject(models.get(old));models.delete(old);
+ }
+ if(!models.has(a.id))models.set(a.id,Fauna.make(a.id));
+ const mesh=models.get(a.id);
+ mesh.scale.setScalar(size);scene.add(mesh);
+ targets.push({f:a,mesh,cx,cz,depth,size,angle,from:clock,specimen});
 }
 function updateObjects(force=false){
  const area=Nav.biome(loc,site),change=area!==mode;
- if(lastMove>25||targets.some(o=>o.f.id===loc.focus&&!Nav.can(o.f,loc,loc.depth,area))){
-   if(loc.focus){loc.focus='';force=true}
+ if(loc.focus&&encounter?.origin===loc&&(lastMove>25||Math.abs(loc.depth-encounter.depth)>25)){
+   loc.focus='';loc.visitAnimal=false;force=true;
  }
  if(force||change){oldDepth=loc.depth;lastMove=0}
  if(change||force){
@@ -191,9 +215,10 @@ function updateObjects(force=false){
   setupAnimals();
   return;
  }
- if((!targets.length&&Math.abs(oldDepth-loc.depth)>1)||targets.some(o=>!Nav.can(o.f,loc,loc.depth,area))||lastMove>25||Math.abs(oldDepth-loc.depth)>18){
-  setupAnimals();lastMove=0;oldDepth=loc.depth;
+ if(lastMove>25||Math.abs(oldDepth-loc.depth)>18){
+  lastMove=0;oldDepth=loc.depth;
  }
+ setupAnimals();
 }
 let terrainVersion=-1,coverage=null,lastSafe=null;
 function updateTerrain(){
@@ -217,8 +242,7 @@ function updateTerrain(){
  }
  loc.depth=C(loc.depth,1.3,Math.max(1.3,depthInfo.bottom-1.25));
 }
-// A guided dive follows the great circle. Manual forward travel uses the same
-// capture radius only when aimed at a marker, never on a lateral pass.
+// Only an explicit guide selection can take over the course.
 const wrapAngle=a=>Math.atan2(Math.sin(a),Math.cos(a));
 // A single intermediate point is enough to skirt many islands on the final leg.
 // Never force a path across a dry cell. The player can still take the warp.
@@ -245,7 +269,7 @@ function approach(p){
  if(!p)return;
  if(site?.story||Nav.dist(loc,p)<32){warp(p);return}
  stop();state.back={...loc};state.goal=p.id;state.goalOff=false;
- run.via=localDetour(loc,p);run.approaching=p;run.auto=true;run.speed=state.comfort?1:2;
+ run.via=localDetour(loc,p);run.approaching=p;run.auto=true;run.speed=2;
  run.coast=false;save();
 }
 function finish(p){
@@ -254,21 +278,6 @@ function finish(p){
  warp(p,null,!guided);
  state.goalOff=true;
  save();
-}
-function intercept(course,step){
- if(!state.labels||state.reliefOnly||run.photo)return;
- let best,range=Infinity;
- for(const p of Nav.landmarks){
-  if(Math.abs(p.lat-loc.lat)>(step+16000)/111000)continue;
-  const d=Nav.dist(loc,p);
-  if(d>=range||d>step+16000||d<1)continue;
-  if(d<34&&Math.hypot(loc.x,loc.z)<27&&(p.id===loc.site||p.habitat===loc.site))continue;
-  const a=Math.abs(wrapAngle(Nav.course(loc,p)-course));
-  if(a>.055||Math.sin(a)*d>90)continue;
-  best=p;range=d;
-  if(p.id===state.goal)return p;
- }
- return best;
 }
 function advance(dt){
  run.mps=0;
@@ -283,7 +292,8 @@ function advance(dt){
    const v=Math.max(0,Math.min(left,diveRate*dt));
    loc.depth+=goingUp?-v:v;
    run.mps=dt?v/dt:0;run.move=v>0;
-   if(left-v<.001){stop();run.pausedDive=false;updateObjects();save()}
+   if(v>0){swimYaw=loc.heading;swimPitch=goingUp?PI/2:-PI/2;}
+   if(left-v<.001){stop();run.pausedDive=false;swimPitch=0;updateObjects();save()}
    else if(Math.abs(oldDepth-loc.depth)>Math.max(22,diveRate*.9)||Nav.biome(loc,site)!==mode)updateObjects();
    return;
   }
@@ -293,73 +303,87 @@ function advance(dt){
  if(run.approaching&&(['KeyW','KeyS','KeyA','KeyD','Space','KeyC','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(c=>keys.has(c))||run.bearing||run.vertical||!run.auto)){
   run.via=null;run.approaching=null;run.manualLock=false;run.auto=false;
  }
- let forward=k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown')+(run.auto?1:0),right=k('KeyD')-k('KeyA');
+ let forward=C(k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown')+(run.auto?1:0),-1,1),right=k('KeyD')-k('KeyA');
  let up=C(k('Space')-k('KeyC')+run.vertical,-1,1);
  loc.heading+=(k('ArrowRight')-k('ArrowLeft')+run.bearing)*dt*1.18*state.sensitivity/(run.photo?run.photoZoom:1);
  let level=run.level,hist=!!site?.story;
  run.move=!!(forward||right||up);
  if(run.move)run.pausedDive=false;
- let speed=hist?3.2:depthInfo.kind==='inland'?[3.8,49,310][level]:[4.1,65,310][level];
- if(state.comfort)speed=Math.min(speed,state.speedLimit);
- if(run.photo&&run.photoZoom>1){speed/=run.photoZoom;up/=run.photoZoom;}
+ let speed=hist?3.2:speeds[level];
+ if(run.photo&&run.photoZoom>1)speed/=run.photoZoom;
+ const component=1/Math.hypot(1,(forward||right)?up:0);
  if(forward||right){
   const north=site?.frameNorth||0;
-  let angle=loc.heading+Math.atan2(right,forward),course=angle+north,metres=speed*dt;
-  const dest=run.approaching||(!hist&&forward>0&&!right&&level>0?intercept(course,metres):null);
+  let angle=loc.heading+Math.atan2(right,forward),course=angle+north,metres=speed*dt*component;
+  const dest=run.approaching;
   let closing=false;
   if(dest){
    const aim=run.via||dest,gap=Nav.dist(loc,aim);
    if(gap<=32){if(run.via)run.via=null;else finish(dest);return}
-   if(run.approaching){
-    const turn=wrapAngle(Nav.course(loc,aim)-course);
-    const rate=state.comfort?.68:1.1;
-    loc.heading+=C(turn,-dt*rate,dt*rate);
-    loc.tilt*=Math.exp(-dt*1.7);
-    if(Math.abs(turn)>dt*rate){run.move=false;return}
-    angle=loc.heading;course=angle+north;
-   }else if(gap<Math.max(420,metres+95)){
-    // Lock a nearly head-on pass before the next step can cross the target.
-    run.manualLock=!run.auto;run.approaching=dest;run.auto=true;keys.clear();state.back={...loc};
-    angle=Nav.course(loc,dest)-north;course=angle+north;loc.heading=angle;
-   }
+   const turn=wrapAngle(Nav.course(loc,aim)-course),rate=1.1;
+   loc.heading+=C(turn,-dt*rate,dt*rate);
+   loc.tilt*=Math.exp(-dt*1.7);
+   if(Math.abs(turn)>dt*rate){run.move=false;swimYaw=loc.heading;swimPitch=0;return}
+   angle=loc.heading;course=angle+north;
    metres=Math.min(metres,dt*Math.max(18,(gap-25)*2.35),gap-31.95);
    closing=gap-metres<=32;
    if(gap<82000)Terrain.prefetch(dest.lat,dest.lon);
   }
   let q=loc,w=depthInfo,travel=0,turn=0;
   const local=Terrain.point(loc.lat,loc.lon);
-  const n=Math.ceil(metres/(!['world','base'].includes(local.key)?15:140));
+  // Inspect the whole path even at 6,800 m/s. Clear every intervening ridge,
+  // and spend actual travel distance on ascent over an uphill section.
+  const n=Math.max(1,Math.ceil(metres/15));
+  const stride=metres/n,vertical=up*dt*speed*component/n;
+  let depth=loc.depth,swum=0,blocked=false;
   for(let i=0;i<n;i++){
-   let v=Nav.step(q,course+turn,metres/n),sample=Nav.water(v,site);
-   if(sample.bottom<2.8)break;
+   let dx=stride,v=Nav.step(q,course+turn,dx),sample=Nav.water(v,site);
+   if(sample.bottom<2.8){blocked=true;break;}
+   let newDepth=hist?depth:C(depth-vertical,1.3,sample.bottom-1.25);
+   if(!hist&&newDepth<depth-Math.abs(vertical)-1e-7){
+    const limit=stride*stride+vertical*vertical;
+    let lo=0,hi=stride;
+    for(let j=0;j<21;j++){
+     const mid=(lo+hi)*.5,candidate=Nav.step(q,course+turn,mid);
+     const here=Nav.water(candidate,site),z=C(depth-vertical,1.3,here.bottom-1.25);
+     if(here.bottom>=2.8&&mid*mid+(z-depth)**2<=limit){
+      lo=mid;v=candidate;sample=here;newDepth=z;
+     }else hi=mid;
+    }
+    if(lo===0){blocked=true;break;}
+    dx=lo;
+   }
    // Parallel transport the heading along a great circle, including at the pole.
    if(Math.abs(q.lat)>60||Math.abs(v.lon-q.lon)>90){
     const b=Nav.course(v,q)+PI;
     turn+=Math.atan2(Math.sin(b-course-turn),Math.cos(b-course-turn));
    }
-   q=v;w=sample;travel+=metres/n;
+   q=v;w=sample;travel+=dx;swum+=Math.hypot(dx,newDepth-depth);depth=newDepth;
   }
-  let scale=hist?1:Math.min(1,(level===2?17:12)/speed);
-  let dx=Math.sin(angle)*travel*scale,dz=-Math.cos(angle)*travel*scale;
+  const dx=Math.sin(angle)*travel,dz=-Math.cos(angle)*travel;
   if(hist&&(loc.z+dz< -7.8||Math.hypot(loc.x+dx,loc.z+dz)>27)){travel=0;}
-  run.coast=travel<metres*.99;
+  run.coast=blocked||!travel;
   if(!run.coast&&closing&&!run.via){finish(dest);return}
   if(run.coast&&run.approaching){stop();run.speed=0;}
   if(travel){
    if(!local.fallback)lastSafe={lat:loc.lat,lon:loc.lon};
    loc.lat=q.lat;loc.lon=q.lon;loc.heading+=turn;loc.x+=dx;loc.z+=dz;depthInfo=w;
-   swimMetres=travel;lastMove+=Math.hypot(dx,dz);
-   if(!hist&&w.point&&w.point.id!==site?.id){site=Nav.byId(w.point.id);loc.site=site.id;loc.focus='';visit();refresh=true;lastMove=26;updateObjects(true);ui.arrival?.();}
+   if(!hist){loc.depth=depth;run.mps=dt?swum/dt:0;}
+   swimMetres=travel;swimYaw=angle+turn;lastMove+=travel;
+   if(!hist&&w.point&&w.point.id!==site?.id){site=Nav.byId(w.point.id);loc.site=site.id;loc.focus='';loc.visitAnimal=false;visit();refresh=true;lastMove=26;updateObjects(true);ui.arrival?.();}
    if(!hist&&!w.point&&(!site||Nav.dist(q,site)>17500||['lake','river'].includes(site.area))){
     const p=run.approaching?null:Nav.nearest(q,17500);
-    if(p!==site){site=p;loc.site=site?.id||'';loc.x=loc.z=0;loc.focus=site?.focus||'';visit();refresh=true;lastMove=26;updateObjects(true);ui.arrival?.();}
+    if(p!==site){site=p;loc.site=site?.id||'';loc.x=loc.z=0;loc.focus='';loc.visitAnimal=false;visit();refresh=true;lastMove=26;updateObjects(true);ui.arrival?.();}
    }
    if(!hist&&level>0){let ahead=Nav.step(loc,course,speed*.9);Terrain.prefetch(ahead.lat,ahead.lon);}
   }
  }
- if(up)loc.depth-=up*dt*(hist?1.6:state.comfort?6:[2.8,65,360][level]);
+ if(up&&(hist||!swimMetres))loc.depth-=up*dt*(hist?1.6:speed)*component;
  loc.depth=C(loc.depth,hist?Math.max(1.3,site.depth-9):1.3,depthInfo.bottom-(hist?3:1.25));
- run.mps=dt?Math.hypot(swimMetres,loc.depth-previousDepth)/dt:0;
+ if(hist||!swimMetres)run.mps=dt?Math.hypot(swimMetres,loc.depth-previousDepth)/dt:0;
+ if(!swimMetres)swimYaw=loc.heading;
+ swimPitch=Math.atan2(previousDepth-loc.depth,swimMetres);
+ run.move=run.mps>1e-5;
  updateObjects();
 }
 function projection(p){
@@ -368,73 +392,108 @@ function projection(p){
 }
 function renderFrame(dt){
  const intro=!run.playing,fast=run.fast;
- let x=loc.x,z=loc.z,bed=bedLevel(),yaw=loc.heading;
- let ox=x-Math.round(x/56)*56,oz=z-Math.round(z/56)*56;
- const history=!!site?.story;
+ const {x,z}=loc,history=!!site?.story;
+ const surfaceMode=state.reliefOnly||intro||history||site?.feature||loc.focus?'off':mode;
+ const bed=surface.prepare(loc,bedLevel(),surfaceMode,depthInfo.bottom);
  const zoom=run.photo?run.photoZoom:1;
  if(camera.zoom!==zoom){camera.zoom=zoom;camera.updateProjectionMatrix();}
- let d=(intro?4.8:state.distance)*Math.max(1,Math.min(1.55,1.35/camera.aspect));
+ const aspect=Math.max(1,Math.min(1.55,1.35/camera.aspect));
+ const d=(intro?4.8:state.distance)*aspect;
  const offset=intro&&!history&&innerWidth>670?1.45:0;
- let tilt=loc.tilt,th=tilt-(history?.306:.115);
- let h=Math.max(1.12-bed,(history?3.02:1.84)*d/5.5-d*Math.sin(tilt)),r=d*Math.cos(tilt);
- camera.position.set(-Math.sin(yaw)*r-Math.cos(yaw)*offset,h,Math.cos(yaw)*r-Math.sin(yaw)*offset);
- if(history)camera.position.z=Math.max(camera.position.z,-8.03-z);
- camera.rotation.order='YXZ';camera.rotation.set(th,-yaw,0);camera.updateMatrixWorld();
- robot.scale.setScalar(history?.58:intro?1:site?.feature&&!site.natural?.47:theme&&theme!=='channel'&&theme!=='kerama'?.63:.82);
- robot.position.set(0,history?-.34:intro?.14:site?.feature&&!site.natural?-.67:theme&&theme!=='channel'&&theme!=='kerama'?-.37:0,0);
- // Keep Puka above the centre controls, including when inspecting a deep trench.
- if(!intro&&!history&&!run.photo&&depthInfo.bottom>=9){
-   const safeBottom=innerHeight-(innerWidth<=610?248:C(innerWidth*.027,16,50)+(innerHeight>770?171:152));
-   const centre=projection(robot.position);
-   const eyeMargin=.42*robot.scale.x*innerHeight/(2*d*Math.tan(camera.fov*Math.PI/360));
-   const overlap=centre.y+eyeMargin-safeBottom;
-   if(overlap>0)robot.position.y+=Math.min(d*.16,overlap*2*d*Math.tan(camera.fov*Math.PI/360)/innerHeight);
+ // Smooth the boom, never the float's displacement or the seabed.
+ const region=!surface.close&&depthInfo.kind==='grid'&&!state.reliefOnly&&Seascape.region(site);
+ const ascent=Math.max(0,Math.sin(swimPitch));
+ const reach=ocean.U.passage;
+ if(intro||history||run.photo)reach.value=0;
+ else reach.value+=(C((run.mps-310)/2600,0,1)-reach.value)*(1-Math.exp(-dt*7));
+ const survey=(region&&!loc.focus?C((bed-4)*.006,0,.26)*(1-ascent):0)+.08*reach.value;
+ const pitchTarget=state.stableView?loc.tilt:C(loc.tilt+swimPitch*.74-survey,-1.14,1.08);
+ if(intro||run.photo){viewYaw=loc.heading;viewPitch=loc.tilt}
+ else{
+   const follow=1-Math.exp(-dt*6.2);
+   viewYaw+=wrapAngle((state.stableView?loc.heading:swimYaw)-viewYaw)*follow;
+   // Catch up with a fast ascent before the camera can lead the swimmer.
+   const lift=ascent*C(run.mps/65,0,1);
+   viewPitch+=(pitchTarget-viewPitch)*(1-Math.exp(-dt*(6.2+4.8*lift)));
  }
- robot.rotation.order='YXZ';robot.rotation.set(-tilt*.52,-yaw+(intro?-.24:0),-.04+Math.sin(clock*.74)*.034);robot.userData.tick(clock,fast);
- robot.visible=!run.photo;
- // The compressed trench floor and its instruments belong to the last 60 m of a dive.
- const aboveTrench=site?.wonder==='hadal'&&depthInfo.bottom-loc.depth>60&&!state.reliefOnly;
- const near=Math.hypot(x,z)<39,shown=near&&!state.reliefOnly&&!aboveTrench;
- const style=aboveTrench?'midwater':!state.reliefOnly&&targets[0]?.f.bed?'tidepool':shown&&hull?.userData.updateLOD?'preserved':shown?(theme||(site?.feature&&!site.natural?(['deep','trench'].includes(mode)?'research':'facility'):'')):'';
- ocean.shift(ox,oz,loc,bed,mode,refresh,style);refresh=false;ocean.update(clock,loc,x,z,fast,camera,state.comfort);
- surface(clock,loc,state.reliefOnly||intro?'off':mode,state.comfort);
- garden.visible=!state.reliefOnly&&(!site?.feature||!!site.natural)&&(!style||style==='channel'||style==='kerama');
+ const yaw=viewYaw,tilt=viewPitch;
+ const boom=tilt-(history?.39:.21);
+ let r=d*Math.cos(boom),h=-d*Math.sin(boom)+(state.cameraLift||0);
+ if(intro||run.photo){
+   r=d*Math.cos(tilt);h=(history?3.02:1.84)*d/5.5-d*Math.sin(tilt);
+ }
+ if(surface.close)h=Math.min(h,loc.depth-.39);
+ r=Math.max(.13,r);
+ const cx=-Math.sin(yaw)*r-Math.cos(yaw)*offset;
+ const cz=Math.cos(yaw)*r-Math.sin(yaw)*offset;
+ let clearance=bed;
+ if(bed<40&&depthInfo.kind==='grid'){
+   const eye=Nav.step(loc,Math.atan2(cx,-cz)+(site?.frameNorth||0),Math.hypot(cx,cz));
+   clearance=-Geo.elevation(eye.lat,eye.lon)-loc.depth;
+ }
+ const y=C(h,.32-clearance,loc.depth-.24);
+ camera.position.set(cx,y,history?Math.max(cz,-8.03-z):cz);
+ const aim=intro||run.photo?tilt-(history?.306:.115):Math.atan2(-y,r)+.148;
+ camera.rotation.order='YXZ';camera.rotation.set(aim,-yaw,0);camera.updateMatrixWorld();
+ robot.scale.setScalar(intro?1:1/3.256);
+ robot.position.set(0,intro?.14:0,0);
+ if(surface.near&&!loc.focus){
+   const right=d*Math.tan(camera.fov*PI/360)*Math.min(.57,.32*camera.aspect)*surface.near;
+   robot.position.x=right*Math.cos(yaw);robot.position.z=right*Math.sin(yaw);
+   robot.scale.multiplyScalar(1-.51*surface.near);
+ }
+ robot.rotation.order='YXZ';
+ robot.rotation.set(intro?-tilt*.52:-swimPitch,intro?-yaw-.24:PI-swimYaw,0);
+ robot.userData.tick(clock,fast,intro,dt);robot.visible=!run.photo;
+ const near=Math.hypot(x,z)<56,shown=near&&!state.reliefOnly&&bed<67&&!surface.close;
+ const style=theme==='hadal'?'':!state.reliefOnly&&targets[0]?.f.bed?'tidepool':shown&&hull?.userData.updateLOD?'preserved':shown?(theme||(site?.feature&&!site.natural?(['deep','trench'].includes(mode)?'research':'facility'):'')):'';
+ ocean.shift(x,z,loc,bed,mode,refresh,surface.close?'mooring':style,depthInfo.kind,site?.frameNorth||0);refresh=false;ocean.update(clock,loc,x,z,fast,camera,state.comfort);
+ surface.update(clock,loc,surfaceMode,state.comfort,camera);
+ scenery.update(region,loc,camera,bed);
+ garden.visible=!surface.close&&!region&&bed<85&&!state.reliefOnly&&(!site?.feature||!!site.natural)&&(!style||style==='channel'||style==='kerama');
  if(showcase){showcase.visible=shown;showcase.position.set(-x,-bed,-z);if(shown){showcase.userData.updateLOD?.(camera,renderer);showcase.userData.tick(ocean.U.t.value,state.comfort);}}
- garden.position.set(-ox,-bed,-oz);
- if(exhibit){exhibit.position.set(base.x-x,base.y-(site?.feature?Math.min(bed,2.55):bed),base.z-z);exhibit.visible=shown;if(shown){exhibit.userData.updateLOD?.(camera,renderer);exhibit.userData.tick?.(clock,state.comfort);}}
+ garden.position.set(-x,-bed,-z);
+ if(garden.visible)garden.userData.place?.(loc,depthInfo.bottom,depthInfo.kind,site?.frameNorth||0);
+ if(exhibit){exhibit.position.set(base.x-x,base.y-bed,base.z-z);exhibit.visible=shown;if(shown){exhibit.userData.updateLOD?.(camera,renderer);exhibit.userData.tick?.(clock,state.comfort);}}
  if(hull){hull.visible=!state.reliefOnly;hull.position.set(-x,-bed,-14-z);hull.rotation.y=-.21;hull.userData.updateLOD?.(camera,renderer);}
- if(smoke)smoke.visible=!state.reliefOnly;
+ if(smoke)smoke.visible=shown;
  if(smoke)smoke.children.forEach((s,i)=>{
-   let f=(clock*.124+i/20)%1;s.position.set(2.24-ox+f*Math.sin(f*6)+f,5.3-bed+f*9,-5-oz);
+   let f=(clock*.124+i/20)%1;s.position.set(2.24-x+f*Math.sin(f*6)+f,5.3-bed+f*9,-5-z);
    s.scale.setScalar(1+5*f);s.material.opacity=.63*(1-f);
  });
- gem.visible=!!site?.num&&!state.collected.includes(site.id)&&!intro&&!run.photo;
+ gem.visible=!surface.close&&!!site?.num&&!state.collected.includes(site.id)&&!intro&&!run.photo;
  if(gem.visible){
    const side=theme&&!['channel','kerama'].includes(theme);
    const goal=Nav.step(site,side?1.44:0,10);
    let b=Nav.course(loc,goal),m=Nav.dist(loc,goal);
-   const y=C(loc.depth-Nav.spawn(site).depth,-20,20);
+   const y=loc.depth-Nav.spawn(site).depth;
    gem.position.set(Math.sin(b)*m,y+.22*Math.sin(clock*1.34),-Math.cos(b)*m);
    gem.userData.tick(clock);
-   if(m>41||state.reliefOnly)gem.visible=false;
+   if(Math.hypot(m,y)>41||state.reliefOnly||gem.position.dot(camera.position)>0)gem.visible=false;
    if(m<2.35&&Math.abs(y)<2.6&&!run.photo){
     state.collected.push(site.id);gem.visible=false;save();ui.found?.(site);
    }
  }
- for(let o of targets){
-   let a=clock-o.from,i=o.i;
-   let phase=.22*Math.sin(a*.34+i),drift=(i?2.4:.72)*Math.sin(a*(i?.21:.27));
-   let tx=o.x+drift+(intro&&i===1?2.55:0),tz=o.z+Math.cos(a*.26+i)*.62;
-   let localX=tx*Math.cos(o.angle)+tz*Math.sin(-o.angle),localZ=tz*Math.cos(o.angle)+tx*Math.sin(o.angle);
-   let mesh=o.mesh;mesh.position.set(localX+o.ox-x,o.y+.26*Math.sin(a*.46+i),localZ+o.oz-z);
-   mesh.rotation.order='YXZ';mesh.rotation.set(-.23+i*.05,-o.angle+(i%2?-.34:PI+.38)+phase,.05*Math.sin(a*.64));
+ for(const o of targets){
+   const mesh=o.mesh,a=clock-o.from;
+   // Horizontal and vertical offsets use the same metre scale as Puka.
+   const sway=.61*Math.sin(a*.37),wave=.17*Math.sin(a*.51);
+   mesh.position.set(o.cx-x,loc.depth-o.depth,o.cz-z);
+   mesh.rotation.order='YXZ';
    if(o.f.bed){
-    mesh.position.set(o.x*Math.cos(o.angle)-o.z*Math.sin(o.angle)+o.ox-x,-bed,o.z*Math.cos(o.angle)+o.x*Math.sin(o.angle)+o.oz-z);
-    mesh.rotation.set(0,-o.angle+PI+.38,0);
+     // Use the floor at the animal, not the player's depth above a slope.
+     if(depthInfo.kind!=='grid')mesh.position.y=-bed;
+     mesh.rotation.set(0,-o.angle+PI+.38,0);
+   }else{
+     mesh.position.x+=sway*Math.cos(o.angle);
+     mesh.position.z+=sway*Math.sin(o.angle);
+     mesh.position.y+=wave;
+     mesh.rotation.set(-.1,-o.angle+PI+.38+.19*Math.sin(a*.34),.05*Math.sin(a*.64));
    }
    mesh.userData.updateLOD?.(camera,renderer);mesh.userData.tick?.(clock);
    o.screen=projection(o.f.bed?mesh.position.clone().add(new T.Vector3(0,o.size*.42,0)):mesh.position);o.range=mesh.position.length();
-   o.visible=o.screen.visible&&o.range<23;
+   mesh.visible=!surface.close||!!loc.focus;
+   o.visible=mesh.visible&&o.screen.visible&&o.range<23;
  }
  const primary=targets[0];
  if(primary&&loc.focus===primary.f.id&&primary.range<18){
@@ -443,25 +502,31 @@ function renderFrame(dt){
  }else ocean.U.sightLine.value.w=0;
  renderer.render(scene,camera);
  if(!intro&&!run.panel&&!run.photo)ui.frame?.(dt);
+ DiveMap.update(run);
 }
 function snap(){
  renderFrame(0);let c=document.createElement('canvas'),s=renderer.domElement;
- c.width=Math.min(1920,s.width);c.height=Math.round(s.height*c.width/s.width);
+ c.width=Math.min(state.photoSmall?960:1920,s.width);c.height=Math.round(s.height*c.width/s.width);
  c.getContext('2d').drawImage(s,0,0,c.width,c.height);
  return c.toDataURL('image/jpeg',.92);
 }
 function animate(t){
- const dt=Math.min(.08,Math.max(0,(t-lastT)*.001));lastT=t;
+ const dt=lastT?Math.max(0,(t-lastT)*.001):0;lastT=t;
  if(!run.panel&&!document.hidden){
   updateTerrain();clock+=dt;
-  if(run.playing)advance(dt);
+  // Substep long foreground frames so a low frame rate never slows travel.
+  if(run.playing&&dt>0){
+   const n=Math.ceil(dt*30);
+   for(let i=0;i<n;i++)advance(dt/n);
+  }
   renderFrame(dt);
   if(run.playing&&t-lastSave>2000){save();lastSave=t;}
  }
  requestAnimationFrame(animate);
 }
 window.Game=run;
+document.addEventListener('visibilitychange',()=>{lastT=0;});
 resize();window.addEventListener('resize',resize);
-warp(state.pos||Atlas.places[0],null,false);window.addEventListener('pagehide',save);window.addEventListener('blur',()=>{stop();save();});
+warp((state.resumePosition!==false&&state.pos)||Atlas.places[0],null,false);window.addEventListener('pagehide',save);window.addEventListener('blur',()=>{stop();save();});
 requestAnimationFrame(animate);
 })();

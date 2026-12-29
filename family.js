@@ -112,7 +112,7 @@ window.familyControls=({G,D,open,box,btn,t,minor,sound,I,closePanel})=>{
   const stats=[[count(Fauna.regular),t('見た生き物','Wildlife seen')],[count(Fauna.specimens),t('見た標本','Specimens seen')],
    [Object.keys(S.visits).length,t('行った場所','Places visited')],[S.collected.length,t('メモリ','Memories')]];
   return '<h3>'+t('冒険の記録','Dive records')+'</h3>'+
-   toggle('resumePosition','前の場所から始める','Resume at the last location',t('オフにしても、見つけたものや写真は残ります。','Turning this off keeps all your discoveries and pictures.'))+
+   toggle('resumePosition','「つづきから」を出す','Show Continue',t('タイトルで前の場所をえらべます。オフでも記録や写真は残ります。','Choose your last location on the title screen. Turning this off keeps your discoveries and photos.'))+
    '<div class="recordStats">'+stats.map(([n,x])=>'<div><b>'+n+'</b>'+x+'</div>').join('')+'</div>'+
    '<div class="action">'+btn('log',t('記録を見る','Open log'),'records')+btn('album',t('アルバムを見る','Open album'),'camera')+'</div>'+
    note('同じブラウザで遊ぶ人は記録を共有します。','People using the same browser profile share these records.');

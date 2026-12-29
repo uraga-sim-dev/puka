@@ -19,7 +19,9 @@ let swimYaw=0,swimPitch=0,viewYaw=0,viewPitch=0;
 scene.add(robot,gem);
 const surface=SurfaceLife.create(scene,ocean.U);
 const scenery=Seascape.create(scene,ocean.U);
-const keys=new Set(),ui={},models=new Map(),gardens=new Map();
+const keys=new Set(),padKeys=new Set(),ui={},models=new Map(),gardens=new Map();
+const held=code=>keys.has(code)||padKeys.has(code);
+const manualKeys=['KeyW','KeyS','KeyA','KeyD','KeyZ','KeyX','Space','ShiftLeft','ShiftRight','PageUp','PageDown','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
 let showcase,theme="",exhibit,base,loc,site,mode,depthInfo,garden,hull,smoke,targets=[],clock=0,lastT=0,lastSave=0,lastMove=0,oldDepth=0,refresh=true,look=0,acc=0;
 const recent=new Map();let round=0;
 // World metres per second. The numbers above cruise are game travel speeds.
@@ -27,7 +29,7 @@ const speeds=Object.freeze([8,65,310,1700,3400,6800]);
 const run={state,ui,keys,renderer,scene,camera,playing:false,panel:'',photo:false,photoZoom:1,speed:0,auto:false,move:false,bearing:0,vertical:0,coast:false,
  get study(){return showcase||hull||(exhibit?.userData.notes?exhibit:null)},get loc(){return loc},get site(){return site},get info(){return depthInfo},get area(){return mode},get animals(){return targets},get time(){return clock},
  speeds,
- get level(){if(site?.story)return 0;return keys.has('ShiftLeft')||keys.has('ShiftRight')?Math.max(1,this.speed):this.speed},
+ padKeys,held,get level(){return site?.story?0:this.speed},
  get nearShip(){return surface.close&&!loc.focus?surface.closest:null},
  get fast(){return this.move&&this.level>=2},
  prepareAnimal(id){
@@ -69,7 +71,7 @@ function dive(surface=false){
 function stop(){
  if(run.diving)run.pausedDive=run.diving;
  run.mps=0;run.diving=false;diveRate=0;
- keys.clear();run.via=null;run.approaching=null;run.manualLock=false;run.auto=false;run.move=false;run.vertical=0;run.bearing=0;
+ keys.clear();padKeys.clear();ui.releasePads?.();run.via=null;run.approaching=null;run.manualLock=false;run.auto=false;run.move=false;run.vertical=0;run.bearing=0;
 }
 function warp(p,focus=null,record=true){
  if(p.life){focus=Fauna.list.find(f=>f.id===p.life);p=Nav.home(focus)}
@@ -282,7 +284,7 @@ function finish(p){
 function advance(dt){
  run.mps=0;
  if(run.diving){
-  if(run.vertical||['Space','KeyC','KeyW','KeyA','KeyS','KeyD','KeyZ','KeyX','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(k=>keys.has(k))){
+  if(run.vertical||manualKeys.some(held)){
    run.diving=false;diveRate=0;
   }else{
    // Ease in and brake before the observation depth, tracking the loaded bottom.
@@ -299,23 +301,29 @@ function advance(dt){
   }
  }
  const previousDepth=loc.depth;let swimMetres=0;
- const k=key=>+keys.has(key);
- if(run.approaching&&(['KeyW','KeyS','KeyA','KeyD','KeyZ','KeyX','Space','KeyC','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].some(c=>keys.has(c))||run.bearing||run.vertical||!run.auto)){
+ const k=key=>+held(key);
+ if(run.approaching&&(manualKeys.some(held)||run.bearing||run.vertical||!run.auto)){
   run.via=null;run.approaching=null;run.manualLock=false;run.auto=false;
  }
- let forward=C(k('KeyW')-k('KeyS')+k('ArrowUp')-k('ArrowDown')+(run.auto?1:0),-1,1),right=k('KeyX')-k('KeyZ');
- let up=C(k('Space')-k('KeyC')+run.vertical,-1,1);
- const steer=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
+ const drive=C(k('KeyW')-k('KeyS')+(run.auto?1:0),-1,1),right=k('KeyX')-k('KeyZ');
+ const rise=held('Space')||held('ArrowUp')||held('PageUp');
+ const sink=held('ShiftLeft')||held('ShiftRight')||held('ArrowDown')||held('PageDown');
+ const lift=C(Number(rise)-Number(sink)+run.vertical,-1,1);
+ // Manual thrust follows the viewing pitch. The guided approach stays level.
+ const pitch=run.approaching?0:loc.tilt;
+ const forward=drive*Math.cos(pitch),up=drive*Math.sin(pitch)+lift;
+ const steer=Number(held('KeyD')||held('ArrowRight'))-Number(held('KeyA')||held('ArrowLeft'));
  loc.heading+=C(steer+run.bearing,-1,1)*dt*1.18*state.sensitivity/(run.photo?run.photoZoom:1);
  let level=run.level,hist=!!site?.story;
  run.move=!!(forward||right||up);
  if(run.move)run.pausedDive=false;
  let speed=hist?3.2:speeds[level];
  if(run.photo&&run.photoZoom>1)speed/=run.photoZoom;
- const component=1/Math.hypot(1,(forward||right)?up:0);
+ const horizontal=Math.hypot(forward,right);
+ const component=1/Math.max(1,Math.hypot(horizontal,up));
  if(forward||right){
   const north=site?.frameNorth||0;
-  let angle=loc.heading+Math.atan2(right,forward),course=angle+north,metres=speed*dt*component;
+  let angle=loc.heading+Math.atan2(right,forward),course=angle+north,metres=speed*dt*component*horizontal;
   const dest=run.approaching;
   let closing=false;
   if(dest){
@@ -409,7 +417,7 @@ function renderFrame(dt){
  if(intro||history||run.photo)reach.value=0;
  else reach.value+=(C((run.mps-310)/2600,0,1)-reach.value)*(1-Math.exp(-dt*7));
  const survey=(region&&!loc.focus?C((bed-4)*.006,0,.26)*(1-ascent):0)+.08*reach.value;
- const pitchTarget=state.stableView?loc.tilt:C(loc.tilt+swimPitch*.74-survey,-1.14,1.08);
+ const pitchTarget=state.stableView||(!run.diving&&!run.approaching)?loc.tilt:C(loc.tilt+swimPitch*.74-survey,-1.14,1.08);
  if(intro||run.photo){viewYaw=loc.heading;viewPitch=loc.tilt}
  else{
    const follow=1-Math.exp(-dt*6.2);
@@ -419,7 +427,7 @@ function renderFrame(dt){
    viewPitch+=(pitchTarget-viewPitch)*(1-Math.exp(-dt*(6.2+4.8*lift)));
  }
  const yaw=viewYaw,tilt=viewPitch;
- const boom=tilt-(history?.39:.21);
+ const boom=tilt-(history?.39:.148);
  let r=d*Math.cos(boom),h=-d*Math.sin(boom)+(state.cameraLift||0);
  if(intro||run.photo){
    r=d*Math.cos(tilt);h=(history?3.02:1.84)*d/5.5-d*Math.sin(tilt);
@@ -529,6 +537,24 @@ function animate(t){
 window.Game=run;
 document.addEventListener('visibilitychange',()=>{lastT=0;});
 resize();window.addEventListener('resize',resize);
-warp((state.resumePosition!==false&&state.pos)||Atlas.places[0],null,false);window.addEventListener('pagehide',save);window.addEventListener('blur',()=>{stop();save();});
+// Start south of Uraga's centre No. 1 buoy, heading north. The separate
+// Continue button keeps the previous dive available while the title is open.
+const south=Nav.step(UragaFleet.marks.uraga.find(m=>m.ais==='URAGA-CENTER-NO1LB'),PI,23);
+run.startAtUraga=()=>{
+ const point={...Nav.byId('uraga'),...south};
+ const startDepth=bottom=>Math.max(1.3,Math.min(100,bottom-5.5));
+ warp({...Nav.spawn(point),depth:startDepth(Nav.water(point,point).bottom),tilt:0,
+       focus:'turtle',visitAnimal:true},null,false);
+ const opening=loc,initialDepth=loc.depth;
+ Geo.preload(south.lat,south.lon).then(()=>{
+  if(loc!==opening||loc.x||loc.z||run.diving||run.move||loc.lat!==south.lat||loc.lon!==south.lon)return;
+  const water=Nav.water(loc,site);
+  if(loc.depth!==initialDepth&&loc.depth!==Math.min(initialDepth,water.bottom-1.25))return;
+  depthInfo=water;loc.depth=startDepth(water.bottom);oldDepth=loc.depth;refresh=true;
+  encounter=null;updateObjects(true);
+ });
+};
+run.startAtUraga();
+window.addEventListener('pagehide',save);window.addEventListener('blur',()=>{stop();save();});
 requestAnimationFrame(animate);
 })();

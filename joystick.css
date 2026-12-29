@@ -1,0 +1,131 @@
+/* Two independently operated thumb pads. All coordinates use CSS pixels. */
+#hud{--pad-size:clamp(160px,min(20vw,28vh),216px);--pad-y:var(--edge);--rail:clamp(196px,21vw,288px)}
+#hud .joystick,#hud .depthPad{pointer-events:auto;touch-action:none;user-select:none;-webkit-touch-callout:none}
+#hud .joystick{position:absolute;bottom:var(--pad-y);display:grid;place-items:center;width:var(--pad-size);height:var(--pad-size);border-radius:50%;border:1px solid #c0f6ff99;box-shadow:inset 0 0 0 6px #caefff12,0 4px 15px #04223a44;background:radial-gradient(circle at center,#105878bb 0 25%,#073452b5 26% 65%,#08344dc9 66%);color:white;cursor:grab}
+#hud .joystick:active{cursor:grabbing}
+#movePad{left:var(--edge)}
+#hud .padDirection{position:absolute;width:34%;height:33%;border-radius:45%;flex-direction:column;gap:2px;color:#fff;line-height:1.1;transform:none}
+#hud .padDirection[data-key=KeyW]{top:0;left:33%}
+#hud .padDirection[data-key=KeyS]{bottom:0;left:33%}
+#hud .padDirection[data-key=KeyA]{left:0;top:33%}
+#hud .padDirection[data-key=KeyD]{right:0;top:33%}
+#hud .joystick kbd,#hud .depthPad kbd{color:#affff3;padding:0;border:none;background:none;box-shadow:none;font:800 18px/1 'Segoe UI',sans-serif}
+#hud .padDirection span{font:bold 14px/1.15 maru,sans-serif}
+#hud .joystick rt,#hud .depthPad rt{font-size:10px}
+#hud .padDirection.pressed,#hud .depthPad.pressed,#hud .joystick.activePad{background:#187885ea;outline:2px solid #89fff3}
+#hud .padDirection.pressed kbd,#hud .depthPad.pressed kbd{color:#ffe172}
+#hud .thumb{display:block;width:24%;height:24%;border:2px solid #e2fffa;border-radius:50%;background:radial-gradient(circle at 35% 24%,#edfffc 0%,#8df7e4 40%,#19abc1 98%);box-shadow:0 3px 6px #00193286;pointer-events:none}
+#hud #lookPad{right:var(--edge);background:radial-gradient(circle,#0a577ac4,#073452ad);font:800 clamp(14px,1.5vw,20px)/1.5 maru,sans-serif}
+#lookPad i,#lookPad b{position:absolute;color:#affff3;font:700 calc(var(--pad-size)*.128)/1 sans-serif;pointer-events:none}
+#lookPad i:first-child{top:7%}#lookPad i:nth-child(2){bottom:7%}
+#lookPad b{top:59%;font-size:calc(var(--pad-size)*.105)}
+#lookPad span{transform:translateY(-14%);white-space:nowrap}
+#heightPad{display:grid;gap:10px;position:absolute;right:var(--edge);bottom:calc(var(--pad-y) + var(--pad-size) + 15px);grid-template-columns:1fr 1fr;width:max(var(--pad-size),194px)}
+#hud .depthPad{display:flex;align-items:center;justify-content:center;gap:6px;border-radius:20px;min-height:67px;background:#042f4be6;border:1px solid #c6ffffa3;color:white;box-shadow:0 3px 10px #00224942;transform:none}
+#hud .depthPad span{display:flex;flex-direction:column-reverse;gap:5px;align-items:center}
+#hud .depthPad strong{font:800 17px/1.16 maru,sans-serif;white-space:nowrap}
+#hud .depthPad b{color:#ffdf71;font:800 24px sans-serif}
+#hud .depthPad kbd{font-size:15px}
+#hud #controls:not([hidden])~#diveMap{top:calc(var(--edge) + 61px);bottom:auto;width:var(--rail)}
+#hud #controls:not([hidden])~#diveMap canvas{aspect-ratio:2}
+#hud #speed{top:calc(var(--edge) + 66px);bottom:auto;width:var(--rail)}
+#hud #speed button small{display:block;font-size:11px}
+#hud #localInfo{top:calc(var(--edge) + 194px);max-width:var(--rail);gap:5px}
+#hud #localInfo button{font-size:13px;padding:5px 9px;min-height:37px}
+#hud #swimStats .meter{display:block}
+#hud #padHint,#hud #mouseHint{position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;background:#052b46cc;box-shadow:0 3px 12px #05273628;border-radius:32px;color:#fff;font:bold 17px/1.5 maru,sans-serif;padding:8px 18px}
+#hud #padHint{top:calc(var(--edge) + 62px);border:1px solid #b3fff77d}
+#hud #mouseHint{top:auto;left:auto;transform:none;right:var(--edge);bottom:calc(var(--pad-y) + var(--pad-size) + 93px);color:#c3fff8;font-size:13px;padding:6px 11px}
+#hud #nav{gap:1px}
+#hud #nav button{white-space:nowrap}
+#intro .start:has(.resumeDive){gap:8px;margin-top:3vh}
+#intro .start .resumeDive{color:#befff4}
+@media(pointer:coarse){#hud #mouseHint{display:none}}
+@media(max-height:735px),(max-width:1100px){
+ #hud{--pad-size:clamp(146px,min(20vw,26vh),180px);--rail:clamp(170px,21vw,222px)}
+ #hud #controls:not([hidden])~#diveMap canvas{aspect-ratio:2.4}
+ #hud #controls:not([hidden])~#diveMap .zoomRow button{min-height:33px;font-size:12px}
+ #hud #localInfo{top:calc(var(--edge) + 182px)}
+ #hud #heightPad{gap:6px;width:176px}
+ #hud .depthPad{min-height:58px}
+ #hud .depthPad strong{font-size:15px}
+ #hud #mouseHint{font-size:12px;bottom:calc(var(--pad-y) + var(--pad-size) + 80px)}
+ #hud #swimReadout{max-width:calc(100vw - 315px);flex-wrap:nowrap}
+ #hud .padDirection span{font-size:13px}
+ #hud .joystick kbd{font-size:16px}
+}
+@media(max-width:760px) and (min-height:501px), (max-width:550px){
+ #hud{--rail:min(44vw,195px);--pad-size:min(41vw,21vh,178px);--pad-y:calc(var(--edge) + 124px)}
+ #hud #swimReadout{max-width:calc(100vw - 95px)}
+ #hud #swimStats .meter{font-size:12px}
+ #hud #swimStats #velocity{font-size:13px}
+ #hud #swimReadout #depth .meter{display:none}
+ body.active #tools{top:61px;right:var(--edge);gap:4px}
+ body.active #tools .circle{width:34px;height:34px}
+ #hud #speed{top:102px;gap:2px}
+ #hud #controls:not([hidden])~#diveMap{top:102px}
+ #hud #speed button{gap:2px;min-height:47px}
+ #hud #speed button small{font-size:clamp(9px,2.45vw,11px);letter-spacing:-.25px}
+ #hud #localInfo{top:60px;max-width:46vw;flex-wrap:nowrap}
+ #hud #localInfo #goal{display:none}
+ #hud #localInfo button{padding:3px 6px;min-height:35px;font-size:11px;white-space:nowrap}
+ #hud #localInfo button svg{display:none}
+ #hud #heightPad{width:var(--rail);bottom:calc(var(--pad-y) + var(--pad-size) + 10px);gap:4px}
+ #hud .depthPad{border-radius:16px;min-height:57px;gap:2px}
+ #hud .depthPad b{font-size:18px}
+ #hud .depthPad kbd{font-size:13px}
+ #hud .depthPad strong{font-size:14px}
+ #hud #padHint{top:245px;font-size:14px;padding:5px 12px}
+ #hud #mouseHint{display:none}
+ #hud #lookPad span{font-size:13px}
+ #hud #nav button{font-size:12px}
+ #hud .padDirection span{font-size:12px}
+ #hud .padDirection kbd{font-size:15px}
+ #intro .start .resumeDive{grid-column:1/-1}
+}
+@media(max-width:550px) and (max-height:730px){
+ #hud{--pad-size:132px;--pad-y:calc(var(--edge) + 115px)}
+ #hud #controls:not([hidden])~#diveMap canvas{aspect-ratio:3.3}
+ #hud #padHint{top:225px}
+ #hud #nav button{gap:1px}
+ #hud #nav button svg{width:16px;height:16px}
+}
+@media(max-height:560px) and (min-width:551px){
+ #hud{--edge:7px;--pad-size:clamp(128px,36vh,164px);--rail:clamp(142px,20vw,184px);--pad-y:7px}
+ #hud #swimReadout{min-height:39px;max-width:calc(100vw - 262px);padding:4px 0}
+ #hud #speed{top:52px;gap:2px;padding:4px}
+ #hud #speed button{min-height:40px;padding:1px}
+ #hud #speed button small{font-size:9px;letter-spacing:-.3px}
+ #hud #controls:not([hidden])~#diveMap{top:52px}
+ #hud #controls:not([hidden])~#diveMap canvas{aspect-ratio:3}
+ #hud #controls:not([hidden])~#diveMap .currentSea{padding:3px 6px;font-size:11px}
+ #hud #controls:not([hidden])~#diveMap .zoomRow button{min-height:31px}
+ #hud #localInfo{top:54px;left:calc(var(--rail) + 18px);max-width:calc(100vw - 2 * var(--rail) - 32px)}
+ #hud #localInfo #goal,#hud #compass{display:none}
+ #hud #localInfo button{font-size:11px;min-height:32px}
+ #hud #heightPad{grid-template-columns:1fr;width:72px;gap:6px;right:calc(var(--edge) + var(--pad-size) + 8px);bottom:var(--pad-y)}
+ #hud .depthPad{min-height:54px;gap:2px;border-radius:15px}
+ #hud .depthPad strong{font-size:14px}
+ #hud .depthPad b{font-size:16px}
+ #hud .depthPad kbd{font-size:12px}
+ #hud #swimMenu{left:calc(50% - 37px);width:calc(100vw - 2 * var(--pad-size) - 118px);max-width:444px}
+ #hud #nav button{font-size:12px;flex-direction:column}
+ #hud #nav button svg{width:15px;height:15px}
+ #hud #padHint{top:95px;font-size:13px;padding:5px 11px}
+ #hud #mouseHint{top:8px;bottom:auto;right:264px;font-size:11px}
+ #hud .padDirection span{font-size:12px}
+ #hud .padDirection kbd{font-size:14px}
+ #hud #lookPad span{font-size:13px}
+ #intro .start:has(.resumeDive){gap:4px;margin-top:1vh}
+ #intro .start:has(.resumeDive) button{min-height:32px;font-size:13px}
+}
+@media(max-height:560px) and (max-width:705px){
+ #hud #nav button svg,#hud #mouseHint{display:none}
+ #hud #nav button{font-size:11px;padding:3px 0}
+ #hud #nav sup{display:none}
+ #hud #nav{padding:3px}
+}
+:lang(en) #hud .padDirection span{font:600 11px/1 sans-serif}
+:lang(en) #hud #lookPad span{font-size:14px}
+:lang(en) #hud .depthPad strong{font:700 15px/1 sans-serif}
+

@@ -645,7 +645,7 @@ function credits(){
  '<h4>'+t('図鑑と海の記憶','Guide and history')+'</h4><p>'+t('図鑑に資料の提供元を表示します。生き物の大きさと出現範囲は目安です。沈船は公表地点または概略位置と、資料をもとにした模型で表しています。','The guide lists sources. Sizes and encounter ranges are illustrative. Wrecks use published or approximate locations and interpretive models.')+'</p>'+
  '<h4>'+t('星図・環境音','Stars & sounds')+'</h4><p>HYG v4.1 · David Nash (Astronexus) · CC BY-SA 4.0<br>'+t('星の位置・明るさ・色のデータを抜き出して加工しました。海の音はプログラム内で合成しています。','Star data extracted and adapted. Water sounds are synthesized locally.')+'</p>'+
  minor(t('明るさ、距離、起伏、配置は演出です。航海には使えません。','Light, distances, relief and placements are stylized. Not for navigation.'))+
- '<h4>'+t('ライセンス','Licences')+'</h4><p>'+src('LICENSE.txt','Puka · MIT')+'　'+src('vendor/LICENSE-THREE.txt','Three.js r160 · MIT')+'　'+src('vendor/OFL.txt','Zen Maru Gothic · OFL')+'</p>'+
+ '<h4>'+t('ライセンス','Licences')+'</h4><p>'+src('LICENSE.txt','Puka · MIT')+'　'+src('THIRD-PARTY.md',t('外部資料の利用条件','Third-party notices'))+'　'+src('vendor/LICENSE-THREE.txt','Three.js r160 · MIT')+'　'+src('vendor/OFL.txt','Zen Maru Gothic · OFL')+'</p>'+
  minor(t('写真と記録はこのブラウザ内だけに保存します。出航時のAISをオンにすると、Open Waters AIS から船の位置を読み込みます。','Photos and records stay in your browser. Optional departure positions come from Open Waters AIS.'))));
 }
 const {settings,restNow,soundInfo,resetRest}=familyControls({G,D,open,box,btn,t,minor,sound,I,closePanel});
